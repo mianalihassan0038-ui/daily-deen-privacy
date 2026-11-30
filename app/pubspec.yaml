@@ -1,7 +1,7 @@
 name: dailydeen
 description: "Daily Deen - Islamic daily routine, Namaz, Quran and Azkar tracker."
 publish_to: 'none'
-version: 3.7.0+7
+version: 3.7.1+8
 
 environment:
   sdk: ^3.5.0
