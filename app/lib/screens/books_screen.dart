@@ -5,6 +5,10 @@ import '../core/theme.dart';
 import '../services/books.dart';
 import '../widgets/common.dart';
 
+/// Shows the "Books" tile in More Features. Off for now; flip to true to
+/// bring the library back.
+const bool showBooksLibrary = false;
+
 /// "کتب" — the library: every bundled book with its reading progress.
 class BooksScreen extends StatefulWidget {
   const BooksScreen({super.key});

@@ -832,7 +832,7 @@ void main() {
         for (final k in prayerKeys) {
           state.setPrayer(d, k, PrayerStatus.jamaat, now: lateIn(today));
         }
-        for (final id in [...reportTilawat, ...reportMorning, ...reportEvening]) {
+        for (final id in [...reportTilawatOn(d), ...reportMorning, ...reportEvening]) {
           state.setDone(d, id, true, now: lateIn(today));
         }
       }

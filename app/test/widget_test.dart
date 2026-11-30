@@ -615,7 +615,7 @@ void main() {
       await tester.tap(find.byKey(const Key('surah_2')));
       await settleReader(tester);
       // Read (scroll) down.
-      await tester.fling(find.byType(CustomScrollView).last, const Offset(0, -2500), 3000);
+      await tester.fling(find.byType(CustomScrollView).last, const Offset(0, -5000), 4000);
       await tester.pumpAndSettle();
       final pos = state.resumeAyah(2);
       expect(pos, greaterThan(5), reason: 'scrolling saves the ayah on screen');
