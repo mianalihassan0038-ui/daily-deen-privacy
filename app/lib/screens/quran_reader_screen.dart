@@ -558,8 +558,6 @@ class _AyahCard extends StatelessWidget {
     final pageStart = repo.isPageStart(ayah.surah, ayah.number);
     final page = repo.pageOf(ayah.surah, ayah.number);
     final info = repo.surah(ayah.surah);
-    final ruku = repo.rukuOf(ayah.surah, ayah.number);
-    final juz = repo.juzOf(ayah.surah, ayah.number);
     final text = ayah.text(st.indoPakScript);
     final noTranslation = !st.showUrdu && !st.showEnglish;
     final showUr = st.showUrdu || (forceTranslation && noTranslation && urdu);
