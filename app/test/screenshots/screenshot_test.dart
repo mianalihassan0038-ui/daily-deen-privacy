@@ -290,9 +290,17 @@ void main() {
     });
     state.settings.quranMushaf = false;
     state.saveSettings();
-    await push(tester, const QuranReaderScreen(surah: 2, ayah: 2));
+    tester.state<NavigatorState>(find.byType(Navigator).first)
+        .push(MaterialPageRoute(builder: (_) => const QuranReaderScreen(surah: 2, ayah: 2)));
+    await tester.pump();
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pump();
     await shot(tester, '32_translation_urdu_small');
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pump(const Duration(milliseconds: 400));
+    await push(tester, const ReportScreen());
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await shot(tester, '33_daily_plan_tilawat_urdu');
   });
 }

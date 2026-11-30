@@ -199,9 +199,16 @@ class _ReportScreenState extends State<ReportScreen> {
                   icon: Icons.menu_book,
                   child: Padding(
                     padding: const EdgeInsets.all(10),
-                    child: Row(children: [
-                      for (final id in reportTilawatOn(date))
-                        Expanded(
+                    // Up to 3 surahs per line (2 + 2 for four), so names and
+                    // buttons keep a readable size on every phone.
+                    child: LayoutBuilder(builder: (context, box) {
+                      final ids = reportTilawatOn(date);
+                      final cols = ids.length == 4 ? 2 : (ids.length < 3 ? ids.length : 3);
+                      final w = box.maxWidth / cols;
+                      return Wrap(alignment: WrapAlignment.center, runSpacing: 8, children: [
+                      for (final id in ids)
+                        SizedBox(
+                          width: w,
                           child: Builder(builder: (context) {
                             final it = state.itemById(id);
                             if (it == null) return const SizedBox.shrink();
@@ -238,10 +245,11 @@ class _ReportScreenState extends State<ReportScreen> {
                                           ),
                                       ]),
                                       const SizedBox(height: 8),
-                                      FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(reportItemName(it, urdu), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                                      ),
+                                      Text(reportItemName(it, urdu),
+                                          textAlign: TextAlign.center,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, height: urdu ? 1.9 : 1.25)),
                                       const SizedBox(height: 6),
                                       SizedBox(
                                         width: double.infinity,
@@ -255,7 +263,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                                 ),
                                                 onPressed: () => tryToggle(context, state, date, it),
                                                 icon: const Icon(Icons.check_circle, size: 16),
-                                                label: FittedBox(child: Text(s.t('read'))),
+                                                label: Text(s.t('read'), maxLines: 1, overflow: TextOverflow.ellipsis),
                                               )
                                             : OutlinedButton.icon(
                                                 key: Key('report_check_$id'),
@@ -267,7 +275,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                                 ),
                                                 onPressed: () => tryToggle(context, state, date, it),
                                                 icon: const Icon(Icons.radio_button_unchecked, size: 16),
-                                                label: FittedBox(child: Text(s.t('tap_when_read'))),
+                                                label: Text(s.t('tap_when_read'), maxLines: 1, overflow: TextOverflow.ellipsis),
                                               ),
                                       ),
                                     ]),
@@ -277,7 +285,8 @@ class _ReportScreenState extends State<ReportScreen> {
                             );
                           }),
                         ),
-                    ]),
+                    ]);
+                    }),
                   ),
                 ),
                 const SizedBox(height: 18),
