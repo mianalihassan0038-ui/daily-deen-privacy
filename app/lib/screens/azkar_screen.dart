@@ -427,7 +427,7 @@ class ZikrCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      done ? '✓ ${zikr.count}×' : '$count / ${zikr.count}',
+                      done ? ltr('✓ ${zikr.count}×') : ltr('$count / ${zikr.count}'),
                       style: TextStyle(color: done ? Colors.white : theme.colorScheme.primary, fontWeight: FontWeight.w800),
                     ),
                   ),
