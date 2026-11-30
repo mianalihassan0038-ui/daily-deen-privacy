@@ -81,6 +81,24 @@ TextStyle quranStyle(BuildContext context, {required bool indoPak, double size =
   );
 }
 
+/// Mehr Nastaliq (Nasrullah Mehr's calligraphy) for the Urdu Quran
+/// translation: compact line height, crisp at reading sizes.
+const quranUrduFont = 'MehrNastaliq';
+
+TextStyle quranUrduStyle(BuildContext context, {double size = 19, Color? color}) {
+  return TextStyle(
+    fontFamily: quranUrduFont,
+    fontFamilyFallback: const [urduFont, arabicFont],
+    fontSize: size * readingScale(context),
+    height: 1.9,
+    color: color ?? Theme.of(context).colorScheme.onSurface,
+  );
+}
+
+/// White reading card (reference style); night cards stay dark.
+Color readerCard(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.light ? Colors.white : Theme.of(context).cardColor;
+
 /// Style for Quranic / Arabic text.
 TextStyle arabicStyle(BuildContext context, {double size = 24, Color? color, FontWeight weight = FontWeight.w400}) {
   return TextStyle(

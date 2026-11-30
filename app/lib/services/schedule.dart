@@ -66,6 +66,7 @@ const Map<String, ScheduleSpec> defaultSchedules = {
   'm_kalima3': ScheduleSpec('fajr', 'dhuhr'),
   'm_lailaha': ScheduleSpec('fajr', 'dhuhr'),
   'yaseen': ScheduleSpec('fajr', 'dhuhr'),
+  'muzammil': ScheduleSpec('fajr', 'dhuhr'),
   // Forenoon
   'ishraq': ScheduleSpec('sunrise', 'dhuhr', startOffset: 20, endOffset: -10),
   'chasht': ScheduleSpec('sunrise', 'dhuhr', startOffset: 90, endOffset: -10),

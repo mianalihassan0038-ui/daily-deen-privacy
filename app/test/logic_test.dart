@@ -203,8 +203,9 @@ void main() {
       expect(reportMorning, contains('m_lailaha'));
       expect(reportEvening, contains('e_lailaha'));
       final friday = DateTime(2026, 11, 27), thursday = DateTime(2026, 11, 26);
-      expect(reportTilawatOn(friday), ['yaseen', 'waqiah', 'mulk', 'kahf']);
-      expect(reportTilawatOn(thursday), ['yaseen', 'waqiah', 'mulk']);
+      expect(reportTilawatOn(friday), ['yaseen', 'muzammil', 'waqiah', 'mulk', 'kahf']);
+      expect(reportTilawatOn(thursday), ['yaseen', 'muzammil', 'waqiah', 'mulk']);
+      expect(state.itemById('muzammil')?.section, RoutineSection.earlyMorning);
       expect(chillaProgress(state, friday).$2, chillaProgress(state, thursday).$2 + 1);
       expect(tasbeehList.firstWhere((d) => d.key == 'durood').arabic, contains('إِبْرَاهِيمَ'));
     });

@@ -30,6 +30,7 @@ import '../widgets/common.dart';
 /// Quran position opened by Quran-related routine items.
 const Map<String, (int, int)> _quranTargets = {
   'yaseen': (36, 1),
+  'muzammil': (73, 1),
   'kahf': (18, 1),
   'mulk': (67, 1),
   'waqiah': (56, 1),

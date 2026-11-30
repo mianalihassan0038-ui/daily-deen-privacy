@@ -1,5 +1,5 @@
 // GENERATED from tool/azkar_template.dart — Quranic texts are filled in from
-// assets/quran (QuranEnc Uthmani text, Saheeh International, Maududi, Tanzil
+// assets/quran (QuranEnc Uthmani text, Saheeh International, Jalandhari, Tanzil
 // transliteration). Hadith duas follow Hisn al-Muslim with their references.
 
 class Dhikr {

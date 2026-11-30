@@ -451,7 +451,7 @@ class AppSettings {
 const int quranTotalPages = 604;
 
 /// Bumped when new default activities are added, so saved routines get them.
-const int routineVersion = 5;
+const int routineVersion = 6;
 
 /// Default activities added in later versions (chilla: Surah Waqiah and
 /// morning / evening tasbeehat).
@@ -461,6 +461,7 @@ const newDefaultIds = [
   'e_istighfar', 'e_durood', 'e_kalima1', 'e_kalima3',
   'awabeen', // v4: Awabeen nawafil after Maghrib
   'm_lailaha', 'e_lailaha', // v5: La ilaha illallah morning / evening
+  'muzammil', // v6: Surah Al-Muzzammil in the morning
 ];
 
 /// Inserts missing [newDefaultIds] into a saved routine, each after the

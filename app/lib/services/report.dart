@@ -3,7 +3,7 @@ import '../data/routine.dart';
 import '../strings.dart';
 
 /// Activities shown in the daily report, grouped as in the user's chilla format.
-const reportTilawat = ['yaseen', 'waqiah', 'mulk'];
+const reportTilawat = ['yaseen', 'muzammil', 'waqiah', 'mulk'];
 const reportMorning = ['m_istighfar', 'm_durood', 'm_kalima1', 'm_kalima3', 'm_lailaha'];
 const reportEvening = ['e_istighfar', 'e_durood', 'e_kalima1', 'e_kalima3', 'e_lailaha'];
 

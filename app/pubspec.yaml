@@ -1,7 +1,7 @@
 name: dailydeen
 description: "Daily Deen - Islamic daily routine, Namaz, Quran and Azkar tracker."
 publish_to: 'none'
-version: 3.6.0+6
+version: 3.7.0+7
 
 environment:
   sdk: ^3.5.0
@@ -44,6 +44,9 @@ flutter:
         - asset: assets/fonts/NotoNastaliqUrdu-Regular.ttf
         - asset: assets/fonts/NotoNastaliqUrdu-Bold.ttf
           weight: 700
+    - family: MehrNastaliq
+      fonts:
+        - asset: assets/fonts/MehrNastaliqWeb.ttf
     - family: KFGQPCNastaleeq
       fonts:
         - asset: assets/fonts/KFGQPC-Nastaleeq.otf

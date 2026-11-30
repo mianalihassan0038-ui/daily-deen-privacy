@@ -163,6 +163,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
           : ayahs == null
               ? const Center(child: CircularProgressIndicator())
               : Column(children: [
+                  const _ModeBar(),
                   if (_startAyah > 1)
                     Material(
                       key: const Key('resume_banner'),
@@ -410,35 +411,131 @@ class _SurahHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppScope.of(context).s;
-    final urdu = AppScope.of(context).settings.urdu;
+    final state = AppScope.of(context);
+    final s = state.s;
+    final urdu = state.settings.urdu;
+    final indoPak = state.settings.indoPakScript;
+    final rukus = QuranRepository.instance.rukuCount(info.number);
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: AppColors.headerGradient,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.gold, width: 1.5),
-      ),
-      child: Column(children: [
-        Text(info.arabicName,
-            style: quranStyle(context, indoPak: AppScope.of(context).settings.indoPakScript, size: 28, color: AppColors.goldLight)),
-        Text(info.name, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-        Text(
-            '${urdu ? info.meaningUr : info.meaningEn} • ${info.meccan ? s.t('makki') : s.t('madani')} • '
-            '${info.ayahs} ${s.t('ayat')} • ${QuranRepository.instance.rukuCount(info.number)} ${s.t('rukus')}',
-            textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
-        // Al-Fatihah includes the Basmala as ayah 1; At-Tawbah has none.
-        if (info.number != 1 && info.number != 9) ...[
-          const SizedBox(height: 10),
-          Text(
-            AppScope.of(context).settings.indoPakScript ? 'بِسۡمِ اللّٰهِ الرَّحۡمٰنِ الرَّحِيۡمِ' : 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
-            style: quranStyle(context, indoPak: AppScope.of(context).settings.indoPakScript, size: 22, color: Colors.white),
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: const Color(0xFF0B5A45), borderRadius: BorderRadius.circular(22)),
+      child: Stack(children: [
+        // Large faded surah name, like a watermark.
+        PositionedDirectional(
+          end: -6,
+          top: -10,
+          bottom: -10,
+          child: Center(
+            child: Text(info.arabicName,
+                style: quranStyle(context, indoPak: indoPak, size: 54, color: Colors.white.withValues(alpha: 0.10))),
           ),
-        ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 22, 16, 20),
+          child: Column(children: [
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '${info.number}. ${info.name}'),
+                const TextSpan(text: '  ·  ', style: TextStyle(color: Colors.white54)),
+                TextSpan(text: info.arabicName, style: quranStyle(context, indoPak: indoPak, size: 22, color: Colors.white)),
+              ]),
+              key: const Key('surah_title'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              ltr('${urdu ? info.meaningUr : info.meaningEn} · ${info.meccan ? s.t('makki') : s.t('madani')} · '
+                  '${info.ayahs} ${s.t('ayat')} · $rukus ${s.t('rukus')}'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.82), fontSize: 13, height: urdu ? 2.0 : 1.3, fontFamily: urdu ? urduFont : null),
+            ),
+            // Al-Fatihah includes the Basmala as ayah 1; At-Tawbah has none.
+            if (info.number != 1 && info.number != 9) ...[
+              const SizedBox(height: 10),
+              Text(
+                indoPak ? 'بِسۡمِ اللّٰهِ الرَّحۡمٰنِ الرَّحِيۡمِ' : 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
+                style: quranStyle(context, indoPak: indoPak, size: 24, color: Colors.white),
+              ),
+            ],
+          ]),
+        ),
       ]),
     );
   }
+}
+
+/// "Mushaf · Arabic only" / "Translation · Urdu · English" switch shown at the
+/// top of the reader.
+class _ModeBar extends StatelessWidget {
+  const _ModeBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final s = state.s;
+    final st = state.settings;
+    Widget seg(bool mushaf, String title, String sub) {
+      final on = st.quranMushaf == mushaf;
+      return Expanded(
+        child: GestureDetector(
+          key: Key(mushaf ? 'mode_mushaf' : 'mode_translation'),
+          onTap: () {
+            st.quranMushaf = mushaf;
+            state.saveSettings();
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              color: on ? readerCard(context) : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              border: on ? Border.all(color: Theme.of(context).dividerColor) : null,
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.visible,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: on ? AppColors.emeraldMid : null, height: st.urdu ? 1.9 : 1.2)),
+              Text(sub,
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 11, color: on ? AppColors.emeraldMid : AppColors.mutedInk, height: st.urdu ? 1.9 : 1.2)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Theme.of(context).brightness == Brightness.light ? const Color(0xFFEDEBE6) : Colors.white10,
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Row(children: [
+        seg(true, s.t('mushaf_view'), s.t('arabic_only')),
+        seg(false, s.t('translation_view'), s.t('urdu_english')),
+      ]),
+    );
+  }
+}
+
+/// Small rounded "2:255" reference chip.
+class _RefChip extends StatelessWidget {
+  final String text;
+  const _RefChip(this.text);
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(color: AppColors.emerald.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(20)),
+        child: Text(text,
+            textDirection: TextDirection.ltr,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.emeraldMid)),
+      );
 }
 
 class _AyahCard extends StatelessWidget {
@@ -468,77 +565,45 @@ class _AyahCard extends StatelessWidget {
     final showUr = st.showUrdu || (forceTranslation && noTranslation && urdu);
     final showEn = st.showEnglish || (forceTranslation && noTranslation && !urdu);
 
-    // Info line under the ayah, like a printed mushaf index.
-    final infoParts = urdu
-        ? [
-            'سورۃ ${info.arabicName}',
-            'آیت نمبر ${ayah.number}',
-            'پارہ $juz',
-            if (ruku != null) 'پارہ رکوع ${ruku.$2}',
-            if (ruku != null) 'سورۃ رکوع ${ruku.$1}',
-          ]
-        : [
-            info.name,
-            '${s.t('ayah')} ${ayah.number}',
-            '${s.t('para')} $juz',
-            if (ruku != null) 'Ruku ${ruku.$1}',
-          ];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (pageStart && ayah.number != 1) _PageDivider(page: page - 1),
         Card(
           key: Key('ayah_${ayah.surah}_${ayah.number}'),
-          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          color: isLast ? AppColors.gold.withValues(alpha: 0.10) : null,
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          color: isLast ? Color.alphaBlend(AppColors.gold.withValues(alpha: 0.10), readerCard(context)) : readerCard(context),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.5)),
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => state.setLastRead(ayah.surah, ayah.number),
             onLongPress: () => _actions(context, state, text),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-                  child: Text(
-                    text,
-                    textDirection: TextDirection.rtl,
-                    textAlign: TextAlign.center,
-                    style: quranStyle(context, indoPak: st.indoPakScript, size: st.arabicSize),
-                  ),
-                ),
-                if (st.showTranslit)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                    child: Text(ayah.translit,
-                        textDirection: TextDirection.ltr,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: AppColors.emeraldMid)),
-                  ),
-                if (showUr)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                    child: Text(urduText(ayah.ur), textDirection: TextDirection.rtl, textAlign: TextAlign.right, style: urduStyle(context)),
-                  ),
-                if (showEn)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Text(ayah.en, textDirection: TextDirection.ltr, style: theme.textTheme.bodyMedium),
-                  ),
-                const Divider(height: 1),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 10, 0),
-                  child: Row(children: [
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Reference chip + quick actions.
+                  Row(children: [
+                    _RefChip('${ayah.surah}:${ayah.number}'),
+                    if (isLast) ...[
+                      const SizedBox(width: 6),
+                      const Icon(Icons.push_pin, size: 14, color: AppColors.gold),
+                    ],
+                    const Spacer(),
                     _SmallIcon(
                       icon: bookmarked ? Icons.bookmark : Icons.bookmark_border,
-                      color: AppColors.gold,
+                      color: bookmarked ? AppColors.gold : theme.colorScheme.outline,
                       tooltip: s.t('bookmark'),
                       onTap: () => state.toggleBookmark(ayah.surah, ayah.number),
                     ),
                     _SmallIcon(
                       icon: fav ? Icons.favorite : Icons.favorite_border,
-                      color: Colors.redAccent,
+                      color: fav ? Colors.redAccent : theme.colorScheme.outline,
                       tooltip: s.t('favourite'),
                       onTap: () => state.toggleFavouriteAyah(ayah.surah, ayah.number),
                     ),
@@ -548,22 +613,50 @@ class _AyahCard extends StatelessWidget {
                       tooltip: s.t('copy'),
                       onTap: () => _copy(context, state, text),
                     ),
-                    if (isLast) const Icon(Icons.push_pin, size: 14, color: AppColors.gold),
-                    Expanded(
-                      child: Text(
-                        infoParts.join(urdu ? '   ' : '  •  '),
-                        textDirection: urdu ? TextDirection.rtl : TextDirection.ltr,
-                        textAlign: TextAlign.end,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: urdu
-                            ? const TextStyle(fontFamily: urduFont, fontSize: 11, height: 1.9, color: Color(0xFFB4483C))
-                            : const TextStyle(fontSize: 11, color: Color(0xFFB4483C)),
-                      ),
-                    ),
                   ]),
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  // Arabic, right-aligned, ending in the ayah-number medallion.
+                  Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: mushafText(text)),
+                      const TextSpan(text: ' '),
+                      WidgetSpan(alignment: PlaceholderAlignment.middle, child: _AyahMarker(number: ayah.number, inCard: true)),
+                    ]),
+                    textDirection: TextDirection.rtl,
+                    textAlign: TextAlign.right,
+                    style: quranStyle(context, indoPak: st.indoPakScript, size: st.arabicSize),
+                  ),
+                  if (st.showTranslit)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(ayah.translit,
+                          textDirection: TextDirection.ltr,
+                          style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: AppColors.emeraldMid)),
+                    ),
+                  if (showUr) ...[
+                    const SizedBox(height: 12),
+                    Text(urduText(ayah.ur),
+                        key: Key('ayah_ur_${ayah.surah}_${ayah.number}'),
+                        textDirection: TextDirection.rtl,
+                        textAlign: TextAlign.right,
+                        style: quranUrduStyle(context)),
+                    Text('${s.t('translator_ur')} —',
+                        textDirection: TextDirection.rtl,
+                        textAlign: TextAlign.left,
+                        style: TextStyle(fontSize: 11, color: theme.colorScheme.outline)),
+                  ],
+                  if (showEn) ...[
+                    const SizedBox(height: 10),
+                    Text(ayah.en,
+                        textDirection: TextDirection.ltr,
+                        style: theme.textTheme.bodyLarge?.copyWith(height: 1.45, fontFamilyFallback: const [arabicFont])),
+                    const SizedBox(height: 2),
+                    Text('— Saheeh International',
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(fontSize: 11, color: theme.colorScheme.outline)),
+                  ],
+                ],
+              ),
             ),
           ),
         ),
@@ -811,17 +904,23 @@ class _MushafBlockState extends State<_MushafBlock> {
         : 'Ruku ${ruku?.$1 ?? 1} • ${state.s.t('para')} $juz • ${state.s.t('ayat')} ${first.number}–${widget.ayahs.last.number}';
     return Card(
       key: Key('mushaf_${first.surah}_${first.number}'),
-      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      color: readerCard(context),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.5)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(
             label,
             textDirection: urdu ? TextDirection.rtl : TextDirection.ltr,
             textAlign: TextAlign.center,
             style: urdu
-                ? const TextStyle(fontFamily: urduFont, fontSize: 11, height: 1.9, color: Color(0xFFB4483C))
-                : theme.textTheme.labelSmall?.copyWith(color: const Color(0xFFB4483C)),
+                ? TextStyle(fontFamily: urduFont, fontSize: 11, height: 1.9, color: theme.colorScheme.outline)
+                : theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.outline),
           ),
           const SizedBox(height: 6),
           Text.rich(
@@ -840,13 +939,15 @@ class _MushafBlockState extends State<_MushafBlock> {
 class _AyahMarker extends StatelessWidget {
   final int number;
   final bool bookmarked;
-  const _AyahMarker({required this.number, this.bookmarked = false});
+  final bool inCard;
+  const _AyahMarker({required this.number, this.bookmarked = false, this.inCard = false});
 
   @override
   Widget build(BuildContext context) {
     final size = AppScope.of(context).settings.arabicSize.clamp(18, 40) * 0.95;
+    final ink = Theme.of(context).colorScheme.onSurface;
     return Container(
-      key: Key('ayah_marker_$number'),
+      key: Key(inCard ? 'card_marker_$number' : 'ayah_marker_$number'),
       width: size,
       height: size,
       margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -854,13 +955,13 @@ class _AyahMarker extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: bookmarked ? AppColors.gold.withValues(alpha: 0.25) : null,
-        border: Border.all(color: AppColors.gold, width: 1.6),
+        border: Border.all(color: ink.withValues(alpha: 0.75), width: 1.1),
       ),
       child: FittedBox(
         child: Padding(
-          padding: const EdgeInsets.all(3),
+          padding: const EdgeInsets.all(3.5),
           child: Text(arabicNumber(number),
-              style: const TextStyle(fontFamily: arabicFont, fontSize: 13, color: AppColors.emeraldMid, fontWeight: FontWeight.w700, height: 1.1)),
+              style: TextStyle(fontFamily: arabicFont, fontSize: 13, color: ink, fontWeight: FontWeight.w600, height: 1.1)),
         ),
       ),
     );

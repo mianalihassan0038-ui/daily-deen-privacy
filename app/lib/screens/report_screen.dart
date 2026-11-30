@@ -30,7 +30,7 @@ class ReportScreen extends StatefulWidget {
 class _ReportScreenState extends State<ReportScreen> {
   DateTime? _date;
 
-  static const _surahs = {'yaseen': 36, 'waqiah': 56, 'mulk': 67, 'kahf': 18};
+  static const _surahs = {'yaseen': 36, 'muzammil': 73, 'waqiah': 56, 'mulk': 67, 'kahf': 18};
 
   @override
   Widget build(BuildContext context) {

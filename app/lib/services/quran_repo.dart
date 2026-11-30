@@ -30,7 +30,7 @@ class Ayah {
 }
 
 /// Offline Quran text: Uthmani Arabic (QuranEnc), Saheeh International (English),
-/// Abul A'la Maududi (Urdu) and Tanzil transliteration.
+/// Fateh Muhammad Jalandhari (Urdu) and Tanzil transliteration.
 class QuranRepository {
   QuranRepository._();
   static final QuranRepository instance = QuranRepository._();

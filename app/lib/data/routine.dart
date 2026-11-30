@@ -267,6 +267,9 @@ const List<RoutineItem> defaultRoutine = [
   RoutineItem(id: 'yaseen', en: 'Surah Yaseen', ur: 'سورۃ یٰسین', section: RoutineSection.earlyMorning,
       timeEn: 'Morning', timeUr: 'صبح', targetEn: '1 time', targetUr: '1 مرتبہ',
       category: RoutineCategory.quran),
+  RoutineItem(id: 'muzammil', en: 'Surah Al-Muzzammil', ur: 'سورۃ المزمل', section: RoutineSection.earlyMorning,
+      timeEn: 'Morning', timeUr: 'صبح', targetEn: '1 time', targetUr: '1 مرتبہ',
+      category: RoutineCategory.quran),
 
   // ---------- Day ----------
   RoutineItem(id: 'ishraq', en: 'Ishraq Namaz', ur: 'نمازِ اشراق', section: RoutineSection.day,

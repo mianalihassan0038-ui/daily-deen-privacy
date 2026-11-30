@@ -205,8 +205,8 @@ class S {
     'read': ['Read', 'پڑھ لیا'],
     'mark_read': ['Mark read', 'پڑھا ہوا نشان لگائیں'],
     'quran_sources': [
-      "Arabic: Indo-Pak Nastaleeq text and font by King Fahd Glorious Quran Printing Complex; Uthmani text (The Noble Qur'an Encyclopedia). Urdu: Abul A'la Maududi. English: Saheeh International. Transliteration: Tanzil.net.",
-      'عربی: پاک و ہند نستعلیق متن اور فونٹ (شاہ فہد قرآن کمپلیکس)؛ عثمانی متن (موسوعہ قرآنِ کریم)۔ اردو: ابوالاعلیٰ مودودی۔ انگریزی: صحیح انٹرنیشنل۔ رومن تلفظ: تنزیل۔'
+      "Arabic: Indo-Pak Nastaleeq text and font by King Fahd Glorious Quran Printing Complex; Uthmani text (The Noble Qur'an Encyclopedia). Urdu: Fateh Muhammad Jalandhari (via Tanzil / quran-api). English: Saheeh International. Transliteration: Tanzil.net.",
+      'عربی: پاک و ہند نستعلیق متن اور فونٹ (شاہ فہد قرآن کمپلیکس)؛ عثمانی متن (موسوعہ قرآنِ کریم)۔ اردو: فتح محمد جالندھری (فونٹ: مہر نستعلیق)۔ انگریزی: صحیح انٹرنیشنل۔ رومن تلفظ: تنزیل۔'
     ],
 
     // ---------------- azkar / tasbeeh ----------------
@@ -473,8 +473,8 @@ class S {
     'about_app': ['About App', 'ایپ کے بارے میں'],
     'sources': ['Sources', 'ماخذ'],
     'sources_text': [
-      "Quran: Indo-Pak Nastaleeq text and font from King Fahd Glorious Quran Printing Complex and Uthmani Arabic text from The Noble Qur'an Encyclopedia; Urdu translation by Abul A'la Maududi, English by Saheeh International and transliteration from Tanzil.net. Duas: Hisn al-Muslim with Hadith references. Prayer times: astronomical calculation (offline). Fonts: KFGQPC Nastaleeq (King Fahd Complex licence), Noto Nastaliq Urdu and Noto Naskh Arabic (SIL Open Font License).",
-      'قرآن: عثمانی عربی متن (موسوعہ قرآنِ کریم)؛ اردو ترجمہ ابوالاعلیٰ مودودی، انگریزی صحیح انٹرنیشنل اور رومن تلفظ تنزیل سے۔ دعائیں: حصن المسلم، حدیث کے حوالوں کے ساتھ۔ نماز کے اوقات: فلکیاتی حساب (آف لائن)۔ فونٹ: نوٹو نسخ عربی۔'
+      "Quran: Indo-Pak Nastaleeq text and font from King Fahd Glorious Quran Printing Complex and Uthmani Arabic text from The Noble Qur'an Encyclopedia; Urdu translation by Fateh Muhammad Jalandhari, English by Saheeh International and transliteration from Tanzil.net. Duas: Hisn al-Muslim with Hadith references. Prayer times: astronomical calculation (offline). Fonts: KFGQPC Nastaleeq (King Fahd Complex licence), Mehr Nastaliq Web by Nasrullah Mehr & Muhammad Zeeshan Nasar (CC BY-SA 4.0), Noto Nastaliq Urdu and Noto Naskh Arabic (SIL Open Font License).",
+      'قرآن: عثمانی عربی متن (موسوعہ قرآنِ کریم)؛ اردو ترجمہ فتح محمد جالندھری، انگریزی صحیح انٹرنیشنل اور رومن تلفظ تنزیل سے۔ دعائیں: حصن المسلم، حدیث کے حوالوں کے ساتھ۔ نماز کے اوقات: فلکیاتی حساب (آف لائن)۔ فونٹ: نوٹو نسخ عربی۔'
     ],
     'daily_report': ['Daily Report', 'روزانہ رپورٹ'],
     'my_daily_plan': ['My Chilla', 'میرا چلہ'],
@@ -662,6 +662,9 @@ class S {
     // ---------------- 3.2: mushaf reader, extra azkar ----------------
     'mushaf_view': ['Mushaf', 'مصحف'],
     'translation_view': ['Translation', 'ترجمہ'],
+    'arabic_only': ['Arabic only', 'صرف عربی'],
+    'urdu_english': ['Urdu · English', 'اردو · انگریزی'],
+    'translator_ur': ['Fateh Muhammad Jalandhari', 'فتح محمد جالندھری'],
     'mushaf_tap_hint': [
       'Tap any ayah to read its translation, bookmark or copy it.',
       'کسی بھی آیت پر ٹیپ کریں تو اس کا ترجمہ آئے گا، بک مارک یا کاپی بھی کر سکتے ہیں۔'
