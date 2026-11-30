@@ -174,8 +174,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                           const Icon(Icons.bookmark, size: 18, color: AppColors.gold),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text('${s.t('resumed_at')} ${s.t('ayah')} $_startAyah',
-                                maxLines: 1, overflow: TextOverflow.ellipsis),
+                            child: Text('${s.t('resumed_at')} ${s.t('ayah')} ${ltr('$_startAyah')}', maxLines: 2),
                           ),
                           Flexible(
                             child: TextButton(
@@ -184,7 +183,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                               _startAyah = 1;
                               _centerKey = GlobalKey();
                             }),
-                            child: Text(s.t('start_beginning'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            child: Text(s.t('start_beginning'), maxLines: 2, textAlign: TextAlign.center),
                           ),
                           ),
                         ]),
@@ -633,7 +632,7 @@ class _AyahCard extends StatelessWidget {
                     ),
                   if (showUr) ...[
                     const SizedBox(height: 12),
-                    Text.rich(quranUrduSpan(urduText(ayah.ur)),
+                    Text(urduText(ayah.ur),
                         key: Key('ayah_ur_${ayah.surah}_${ayah.number}'),
                         textDirection: TextDirection.rtl,
                         textAlign: TextAlign.right,

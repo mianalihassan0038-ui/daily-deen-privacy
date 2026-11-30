@@ -81,38 +81,22 @@ TextStyle quranStyle(BuildContext context, {required bool indoPak, double size =
   );
 }
 
-/// Mehr Nastaliq (Nasrullah Mehr's calligraphy) for the Urdu Quran
-/// translation: compact line height, crisp at reading sizes.
-const quranUrduFont = 'MehrNastaliq';
+/// Font for the Urdu Quran translation. Mehr Nastaliq was tried, but it
+/// needs shaping across word boundaries, which Android/Flutter do not do
+/// (words collided on phones), so the proven Noto Nastaliq Urdu is used.
+const quranUrduFont = urduFont;
 
-TextStyle quranUrduStyle(BuildContext context, {double size = 18.5, Color? color}) {
+TextStyle quranUrduStyle(BuildContext context, {double size = 17, Color? color}) {
   // Reference proportions (21px on a desktop page, 2.2 line height), sized
   // for phones: grows a little on wide screens, never below 17.5.
   final scale = (MediaQuery.sizeOf(context).width / 400).clamp(0.95, 1.15).toDouble();
   return TextStyle(
     fontFamily: quranUrduFont,
-    fontFamilyFallback: const [urduFont, arabicFont],
+    fontFamilyFallback: const [arabicFont],
     fontSize: size * scale,
-    height: 2.2,
-    wordSpacing: 1.5,
+    height: 2.35,
     color: color ?? Theme.of(context).colorScheme.onSurface,
   );
-}
-
-/// Urdu text for Mehr Nastaliq: Urdu words in Mehr, while spaces, brackets
-/// and other non-Urdu characters use Noto Naskh, so they never fall back to
-/// an unrelated font (which made gaps and boxes).
-TextSpan quranUrduSpan(String text) {
-  final re = RegExp(r'[^\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+');
-  final out = <InlineSpan>[];
-  var i = 0;
-  for (final m in re.allMatches(text)) {
-    if (m.start > i) out.add(TextSpan(text: text.substring(i, m.start)));
-    out.add(TextSpan(text: m.group(0), style: const TextStyle(fontFamily: arabicFont)));
-    i = m.end;
-  }
-  if (i < text.length) out.add(TextSpan(text: text.substring(i)));
-  return TextSpan(children: out);
 }
 
 /// White reading card (reference style); night cards stay dark.
