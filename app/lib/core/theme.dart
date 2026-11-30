@@ -85,12 +85,16 @@ TextStyle quranStyle(BuildContext context, {required bool indoPak, double size =
 /// translation: compact line height, crisp at reading sizes.
 const quranUrduFont = 'MehrNastaliq';
 
-TextStyle quranUrduStyle(BuildContext context, {double size = 19, Color? color}) {
+TextStyle quranUrduStyle(BuildContext context, {double size = 21, Color? color}) {
+  // Same proportions as the reference reader (21px text, 2.25 line height);
+  // never shrinks below a comfortable reading size on small phones.
+  final scale = (MediaQuery.sizeOf(context).width / 400).clamp(0.96, 1.12).toDouble();
   return TextStyle(
     fontFamily: quranUrduFont,
     fontFamilyFallback: const [urduFont, arabicFont],
-    fontSize: size * readingScale(context),
-    height: 1.9,
+    fontSize: size * scale,
+    height: 2.25,
+    wordSpacing: 1.5,
     color: color ?? Theme.of(context).colorScheme.onSurface,
   );
 }

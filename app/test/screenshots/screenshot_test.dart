@@ -284,5 +284,15 @@ void main() {
     await shot(tester, '28_settings_urdu');
     await push(tester, const RoutineScreen());
     await shot(tester, '29_routine_urdu');
+    await tester.runAsync(() async {
+      await QuranRepository.instance.ensureLoaded();
+      await QuranRepository.instance.ayahs(2);
+    });
+    state.settings.quranMushaf = false;
+    state.saveSettings();
+    await push(tester, const QuranReaderScreen(surah: 2, ayah: 2));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump();
+    await shot(tester, '32_translation_urdu_small');
   });
 }
