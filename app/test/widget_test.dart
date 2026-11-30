@@ -410,6 +410,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('My Chilla'), findsWidgets);
     await tester.ensureVisible(find.byKey(const Key('report_check_waqiah')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -120));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('report_check_waqiah')));
     await tester.pumpAndSettle();
     expect(state.day(state.today).done.contains('waqiah'), isTrue);
