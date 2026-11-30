@@ -95,6 +95,22 @@ TextStyle quranUrduStyle(BuildContext context, {double size = 19, Color? color})
   );
 }
 
+/// Urdu text for Mehr Nastaliq: Urdu words in Mehr, while spaces, brackets
+/// and other non-Urdu characters use Noto Naskh, so they never fall back to
+/// an unrelated font (which made gaps and boxes).
+TextSpan quranUrduSpan(String text) {
+  final re = RegExp(r'[^\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+');
+  final out = <InlineSpan>[];
+  var i = 0;
+  for (final m in re.allMatches(text)) {
+    if (m.start > i) out.add(TextSpan(text: text.substring(i, m.start)));
+    out.add(TextSpan(text: m.group(0), style: const TextStyle(fontFamily: arabicFont)));
+    i = m.end;
+  }
+  if (i < text.length) out.add(TextSpan(text: text.substring(i)));
+  return TextSpan(children: out);
+}
+
 /// White reading card (reference style); night cards stay dark.
 Color readerCard(BuildContext context) =>
     Theme.of(context).brightness == Brightness.light ? Colors.white : Theme.of(context).cardColor;

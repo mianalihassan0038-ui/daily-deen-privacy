@@ -7,6 +7,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../app_state.dart';
 import '../core/theme.dart';
 import '../data/azkar.dart';
+import '../data/azkar_fazilat.dart';
 import '../widgets/common.dart';
 import '../widgets/pickers.dart';
 import 'shell.dart';
@@ -311,7 +312,12 @@ class ZikrCard extends StatelessWidget {
     final count = state.azkarCount(today, countKey);
     final done = count >= zikr.count;
     final fav = state.settings.favAzkar.contains(zikr.id);
-    final title = urdu ? zikr.titleUr : zikr.titleEn;
+    // Morning / evening azkar are shown in Urdu only (title, translation,
+    // virtue), whatever the app language.
+    final urduOnly = countKey.startsWith('morning_') || countKey.startsWith('evening_');
+    final title = urdu || urduOnly ? zikr.titleUr : zikr.titleEn;
+    final fazilat = urduOnly ? azkarFazilat[zikr.id] : null;
+    final times = urdu || urduOnly ? '${ltr('${zikr.count}')} مرتبہ' : '${zikr.count}×';
 
     return Card(
       key: Key('zikr_$countKey'),
@@ -333,9 +339,33 @@ class ZikrCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(children: [
+              Row(textDirection: urduOnly ? TextDirection.rtl : null, children: [
+                // How many times, at the top.
+                Container(
+                  key: Key('zikr_times_$countKey'),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: zikr.count > 1 ? AppColors.gold.withValues(alpha: 0.18) : AppColors.emerald.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(times,
+                      textDirection: urdu || urduOnly ? TextDirection.rtl : TextDirection.ltr,
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          height: urdu || urduOnly ? 1.9 : 1.3,
+                          fontFamily: urdu || urduOnly ? urduFont : null,
+                          fontFamilyFallback: const [arabicFont],
+                          color: zikr.count > 1 ? const Color(0xFF8A6A1E) : AppColors.emeraldMid)),
+                ),
+                const SizedBox(width: 8),
                 if (title.isNotEmpty)
-                  Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)))
+                  Expanded(
+                      child: Text(urduOnly ? urduText(title) : title,
+                          textDirection: urduOnly ? TextDirection.rtl : null,
+                          style: urduOnly
+                              ? urduStyle(context, size: 15, weight: FontWeight.w700, color: AppColors.emerald)
+                              : const TextStyle(fontWeight: FontWeight.w700)))
                 else
                   const Spacer(),
                 IconButton(
@@ -364,8 +394,25 @@ class ZikrCard extends StatelessWidget {
                   textDirection: TextDirection.rtl,
                   textAlign: TextAlign.right,
                   style: urduStyle(context, size: 16)),
-              const SizedBox(height: 6),
-              Text(zikr.en, textDirection: TextDirection.ltr, style: theme.textTheme.bodyMedium?.copyWith(fontFamilyFallback: const [arabicFont])),
+              if (!urduOnly) ...[
+                const SizedBox(height: 6),
+                Text(zikr.en, textDirection: TextDirection.ltr, style: theme.textTheme.bodyMedium?.copyWith(fontFamilyFallback: const [arabicFont])),
+              ],
+              if (fazilat != null) ...[
+                const SizedBox(height: 8),
+                Container(
+                  key: Key('zikr_fazilat_$countKey'),
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.gold.withValues(alpha: 0.12),
+                    border: Border(right: BorderSide(color: AppColors.gold.withValues(alpha: 0.8), width: 3)),
+                  ),
+                  child: Text('فضیلت: ${urduText(fazilat)}',
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.right,
+                      style: urduStyle(context, size: 13.5, color: AppColors.ink)),
+                ),
+              ],
               const SizedBox(height: 10),
               Row(
                 children: [

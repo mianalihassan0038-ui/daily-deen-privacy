@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dailydeen/app_state.dart';
 import 'package:dailydeen/data/azkar.dart';
+import 'package:dailydeen/data/azkar_fazilat.dart';
 import 'package:dailydeen/data/routine.dart';
 import 'package:dailydeen/screens/qibla_screen.dart';
 import 'package:dailydeen/screens/quran_reader_screen.dart';
@@ -966,6 +967,10 @@ void main() {
       expect([m[19].id, m[20].id, m[35].id, m.last.id], ['subhan_bihamdihi', 'ashhaduka_m', 'rum_17_19', 'ikfini_2']);
       expect([e[18].id, e[19].id, e[32].id, e[33].id, e.last.id],
           ['ashhaduka_e', 'subhan_bihamdihi', 'ala_nafsi', 'rabbiyallah', 'adada_ma_khalaqa']);
+      for (final z in [...m, ...e]) {
+        expect(azkarFazilat[z.id], isNotNull, reason: 'fazilat for ${z.id}');
+        expect(z.titleUr.trim(), isNotEmpty, reason: z.id);
+      }
       expect(m[5].arabic, contains('الْمَصِيرُ'));
       expect(e[5].arabic, contains('النُّشُورُ'));
       expect(m[2].count, 3);

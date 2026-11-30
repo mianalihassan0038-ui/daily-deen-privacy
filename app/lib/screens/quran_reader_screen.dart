@@ -633,7 +633,7 @@ class _AyahCard extends StatelessWidget {
                     ),
                   if (showUr) ...[
                     const SizedBox(height: 12),
-                    Text(urduText(ayah.ur),
+                    Text.rich(quranUrduSpan(urduText(ayah.ur)),
                         key: Key('ayah_ur_${ayah.surah}_${ayah.number}'),
                         textDirection: TextDirection.rtl,
                         textAlign: TextAlign.right,
