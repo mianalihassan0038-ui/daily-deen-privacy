@@ -214,6 +214,14 @@ void main() {
       // Quran text future comes from a real-async zone; let it deliver.
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await shot(tester, urdu ? '14_reader_urdu' : '13_reader');
+      state.settings.quranMushaf = false;
+      state.saveSettings();
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -260));
+      await tester.pump();
+      await shot(tester, urdu ? '16_translation_urdu' : '15_translation');
     }
   });
 

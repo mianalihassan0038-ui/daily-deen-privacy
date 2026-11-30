@@ -130,7 +130,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       _centerKey = GlobalKey();
     }
     _lastMode = mode;
-    final title = info == null ? s.t('quran') : '${info.number}. ${info.name}';
+    final title = info == null ? s.t('quran') : ltr('${info.number}. ${info.name}');
     final ayahs = _ayahs;
 
     return HeaderScaffold(
@@ -302,7 +302,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               key: const Key('next_surah'),
               onPressed: () => _openSurah(info.number + 1),
               icon: const Icon(Icons.chevron_right),
-              label: Text('${s.t('next')}: ${repo.surah(info.number + 1).name}', overflow: TextOverflow.ellipsis),
+              label: Text('${s.t('next')}: ${ltr(repo.surah(info.number + 1).name)}', overflow: TextOverflow.ellipsis),
             ),
           ),
       ]),
@@ -436,7 +436,7 @@ class _SurahHeader extends StatelessWidget {
           child: Column(children: [
             Text.rich(
               TextSpan(children: [
-                TextSpan(text: '${info.number}. ${info.name}'),
+                TextSpan(text: ltr('${info.number}. ${info.name}')),
                 const TextSpan(text: '  ·  ', style: TextStyle(color: Colors.white54)),
                 TextSpan(text: info.arabicName, style: quranStyle(context, indoPak: indoPak, size: 22, color: Colors.white)),
               ]),
