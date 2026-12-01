@@ -11,6 +11,7 @@ import 'package:dailydeen/services/prayer_times.dart';
 import 'package:dailydeen/services/quran_repo.dart';
 import 'package:dailydeen/services/books.dart';
 import 'package:dailydeen/screens/books_screen.dart';
+import 'package:dailydeen/screens/routine_surah_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -81,13 +82,15 @@ void main() {
   testWidgets('Home shows greeting, score, current activity and sections', (tester) async {
     final state = await pumpApp(tester);
     expect(find.textContaining('Assalamu Alaikum, Hassan'), findsOneWidget);
-    expect(find.byKey(const Key('score_card')), findsOneWidget);
+    // Prayers, Quick Track and the score card live in their own tabs now.
+    expect(find.byKey(const Key('score_card')), findsNothing);
     expect(find.byKey(const Key('now_card')), findsOneWidget);
     expect(find.byKey(const Key('countdown')), findsOneWidget);
     // 30 min after Fajr: Fajr is the current activity.
     expect(state.scheduleFor(state.today).where((e) => e.isOpen).map((e) => e.item.id), contains('fajr'));
     expect(find.descendant(of: find.byKey(const Key('now_card')), matching: find.byKey(const Key('now_cta'))), findsOneWidget);
-    expect(find.byKey(const Key('home_prayer_fajr')), findsOneWidget);
+    expect(find.byKey(const Key('home_prayer_fajr')), findsNothing);
+    expect(find.byKey(const Key('quick_morning')), findsNothing);
     // Morning azkar is available now, evening azkar is not shown as open.
     expect(find.descendant(of: find.byKey(const Key('now_section')), matching: find.byKey(const Key('routine_morning_azkar'))),
         findsOneWidget);
@@ -184,16 +187,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.isDone(today, state.itemById('m_durood')!), isTrue);
     expect(state.isDone(today, state.itemById('quran_daily')!), isTrue);
-  });
-
-  testWidgets('Quick card opens morning azkar', (tester) async {
-    await pumpApp(tester);
-    await tester.ensureVisible(find.byKey(const Key('quick_morning')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('quick_morning')));
-    await tester.pumpAndSettle();
-    expect(find.text('Morning Azkar'), findsWidgets);
-    expect(find.byKey(const Key('zikr_morning_0')), findsOneWidget);
   });
 
   testWidgets('All tabs open without errors', (tester) async {
@@ -700,28 +693,33 @@ void main() {
     state.setLastRead(2, 50); // daily tilawat is in Al-Baqarah
     final ctx = tester.element(find.byKey(const Key('home_list')));
 
-    // "Last 2 ayat of Al-Baqarah" opens at 2:285, not at the tilawat place.
+    // Routine surahs/ayat open in their own reader, not in the Quran.
     final last2 = state.itemById('baqarah_last2')!;
     openActivity(ctx, last2, state.today);
     await settleReader(tester);
-    expect(find.byKey(const Key('resume_banner')), findsOneWidget);
-    expect(find.textContaining('285'), findsWidgets);
-    expect(state.lastRead, const QuranRef(2, 50));
-    await tester.pageBack();
+    expect(find.byType(RoutineSurahScreen), findsOneWidget);
+    expect(find.byType(QuranReaderScreen), findsNothing);
+    expect(find.byKey(const Key('routine_surah_title')), findsOneWidget);
+    expect(find.byKey(const Key('ayah_marker_285')), findsNothing);
+    await tester.dragUntilVisible(find.byKey(const Key('routine_surah_done')), find.byKey(const Key('routine_surah_list')), const Offset(0, -400));
+    await tester.tap(find.byKey(const Key('routine_surah_done')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('tilawat_mark_done')));
-    await tester.pumpAndSettle();
+    expect(state.isDone(state.today, last2), state.canComplete(last2, state.today) ? isTrue : isFalse);
     expect(state.lastRead, const QuranRef(2, 50), reason: 'tilawat bookmark untouched');
-    expect(state.resumeAyah(2), 50);
+    if (find.byType(RoutineSurahScreen).evaluate().isNotEmpty) {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
 
-    // Yaseen opens at its beginning.
+    // Yaseen: only Yaseen, with its own Mark-as-complete at the end.
     openActivity(ctx, state.itemById('yaseen')!, state.today);
     await settleReader(tester);
-    expect(find.byKey(const Key('resume_banner')), findsNothing);
-    await tester.pageBack();
+    expect(find.byKey(const Key('routine_surah_text')), findsOneWidget);
+    await tester.dragUntilVisible(find.byKey(const Key('routine_surah_done')), find.byKey(const Key('routine_surah_list')), const Offset(0, -800));
+    await tester.tap(find.byKey(const Key('routine_surah_done')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('tilawat_later')));
-    await tester.pumpAndSettle();
+    expect(state.isDone(state.today, state.itemById('yaseen')!), isTrue);
+    expect(state.day(state.today).quranPages, 0, reason: 'routine surahs do not count as Quran pages');
     expect(state.lastRead, const QuranRef(2, 50));
 
     // Daily tilawat continues exactly where the tilawat stopped.
