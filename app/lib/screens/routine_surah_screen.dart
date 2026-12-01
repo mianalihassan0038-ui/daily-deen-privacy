@@ -165,7 +165,7 @@ class _RoutineSurahScreenState extends State<RoutineSurahScreen> {
                           ]),
                           key: const Key('routine_surah_text'),
                           textDirection: TextDirection.rtl,
-                          textAlign: TextAlign.justify,
+                          textAlign: TextAlign.right,
                           style: quranStyle(context, indoPak: st.indoPakScript, size: st.arabicSize),
                         ),
                 ),
