@@ -8,7 +8,6 @@ import '../core/theme.dart';
 import '../data/azkar.dart';
 import '../data/routine.dart';
 import '../services/hijri.dart';
-import '../services/prayer_times.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
 import '../widgets/islamic_art.dart';
@@ -22,7 +21,6 @@ import 'routine_screen.dart';
 import 'settings_screen.dart';
 import 'shell.dart';
 import '../services/schedule.dart';
-import '../services/scoring.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
