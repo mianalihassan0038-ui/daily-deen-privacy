@@ -12,6 +12,7 @@ import 'package:dailydeen/services/quran_repo.dart';
 import 'package:dailydeen/services/books.dart';
 import 'package:dailydeen/screens/books_screen.dart';
 import 'package:dailydeen/screens/routine_surah_screen.dart';
+import 'package:dailydeen/screens/quran_reader_screen.dart' show QuranReaderScreen;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
