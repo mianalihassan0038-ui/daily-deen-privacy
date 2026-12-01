@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:dailydeen/screens/books_screen.dart';
+import 'package:dailydeen/screens/routine_surah_screen.dart';
 import 'package:dailydeen/services/books.dart';
 import 'package:dailydeen/app_state.dart';
 import 'package:dailydeen/data/azkar.dart';
@@ -296,6 +297,15 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pump();
     await shot(tester, '32_translation_urdu_small');
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.runAsync(() => QuranRepository.instance.ayahs(2));
+    tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute(
+        builder: (_) => RoutineSurahScreen(item: state.itemById('kursi_morning')!, date: state.today)));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump(const Duration(milliseconds: 400));
+    await shot(tester, '34_routine_kursi_urdu');
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pump(const Duration(milliseconds: 400));
     await push(tester, const ReportScreen());
