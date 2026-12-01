@@ -16,7 +16,7 @@ import '../data/azkar.dart';
 import 'azkar_screen.dart';
 import 'home_screen.dart' show showPrayerStatusSheet;
 import 'navigation.dart' show tryToggle;
-import 'quran_reader_screen.dart';
+import 'routine_surah_screen.dart';
 
 /// Daily report in the chilla format (prayers, tilawat, morning/evening tasbeehat),
 /// fillable in place and shareable on WhatsApp.
@@ -30,7 +30,6 @@ class ReportScreen extends StatefulWidget {
 class _ReportScreenState extends State<ReportScreen> {
   DateTime? _date;
 
-  static const _surahs = {'yaseen': 36, 'muzammil': 73, 'waqiah': 56, 'mulk': 67, 'kahf': 18};
 
   @override
   Widget build(BuildContext context) {
@@ -48,9 +47,8 @@ class _ReportScreenState extends State<ReportScreen> {
       if (it == null) return;
       if (it.dhikrKey != null) {
         TasbeehLauncher.open(context, it.dhikrKey!);
-      } else if (_surahs.containsKey(id)) {
-        Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => QuranReaderScreen(surah: _surahs[id]!, task: ReadingTask(id, _surahs[id]!, 1))));
+      } else if (routineSurahTargets.containsKey(id)) {
+        openRoutineSurah(context, it, date);
       } else {
         tryToggle(context, state, date, it);
       }

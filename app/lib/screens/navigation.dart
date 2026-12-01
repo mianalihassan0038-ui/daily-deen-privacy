@@ -9,6 +9,7 @@ import 'azkar_screen.dart';
 import 'muhasaba_screen.dart';
 import 'quran_reader_screen.dart';
 import 'routine_screen.dart';
+import 'routine_surah_screen.dart';
 import 'shell.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
@@ -27,17 +28,6 @@ import '../widgets/common.dart';
       RoutineCategory.other => (Icons.check_circle_outline, const Color(0xFF6B8E7F)),
     };
 
-/// Quran position opened by Quran-related routine items.
-const Map<String, (int, int)> _quranTargets = {
-  'yaseen': (36, 1),
-  'muzammil': (73, 1),
-  'kahf': (18, 1),
-  'mulk': (67, 1),
-  'waqiah': (56, 1),
-  'kursi_morning': (2, 255),
-  'kursi_night': (2, 255),
-  'baqarah_last2': (2, 285),
-};
 
 const Map<String, AzkarType> _azkarItems = {
   'morning_azkar': AzkarType.morning,
@@ -50,7 +40,7 @@ bool hasOwnScreen(RoutineItem item) =>
     item.prayerKey != null ||
     item.id == 'witr' ||
     _azkarItems.containsKey(item.id) ||
-    _quranTargets.containsKey(item.id) ||
+    routineSurahTargets.containsKey(item.id) ||
     item.id == 'quran_daily' ||
     item.id.startsWith('tilawat') ||
     item.dhikrKey != null ||
@@ -68,9 +58,10 @@ void openActivity(BuildContext context, RoutineItem item, DateTime date) {
     nav.push(MaterialPageRoute(builder: (_) => AzkarDetailScreen(type: az)));
     return;
   }
-  final q = _quranTargets[item.id];
-  if (q != null) {
-    openTilawatSession(context, item, date, surah: q.$1, ayah: q.$2);
+  // Daily-routine surahs / ayat open in their own simple reader, never in
+  // the Quran (so Quran reading and the routine stay separate).
+  if (routineSurahTargets.containsKey(item.id)) {
+    openRoutineSurah(context, item, date);
     return;
   }
   if (item.id == 'quran_daily' || item.id.startsWith('tilawat')) {
