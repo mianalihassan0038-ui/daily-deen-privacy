@@ -189,7 +189,7 @@ class IslamicHeaderBackground extends StatelessWidget {
     return ClipRRect(
       borderRadius: borderRadius,
       child: CustomPaint(
-        painter: SkyPainter(phase, skyline: skyline),
+        painter: SkyPainter(phase, skyline: skyline, rtl: Directionality.of(context) == TextDirection.rtl),
         child: DefaultTextStyle.merge(
           style: const TextStyle(shadows: [Shadow(color: Color(0x55000000), blurRadius: 8)]),
           child: IconTheme.merge(

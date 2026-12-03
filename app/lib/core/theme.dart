@@ -239,8 +239,8 @@ ThemeData buildTheme(Brightness brightness, {bool urdu = false}) {
     ),
     // Raised cards: soft long shadow + white edge (3D look).
     cardTheme: CardThemeData(
-      elevation: 6,
-      shadowColor: light ? const Color(0x552A1E10) : Colors.black,
+      elevation: 4,
+      shadowColor: light ? const Color(0x332A1E10) : Colors.black,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
