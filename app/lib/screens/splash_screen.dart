@@ -152,13 +152,13 @@ class TasbeehLogoPainter extends CustomPainter {
   static List<Offset> beads() {
     const x0 = 72.0;
     final list = <Offset>[for (var i = 0; i < 8; i++) Offset(x0, 44 + i * 16.0)];
-    // Build order: down the straight side, then round the curve.
+    // Straight side top→bottom, then the curve top→bottom.
     final curve = <Offset>[];
     for (var i = 1; i < 11; i++) {
       final a = (-90 + 180 * i / 11) * math.pi / 180;
       curve.add(Offset(x0 + 4 + 56 * math.cos(a), 100 + 56 * math.sin(a)));
     }
-    return [...list, ...curve.reversed];
+    return [...list, ...curve];
   }
 
   double _seg(double start, double len) => ((progress - start) / len).clamp(0.0, 1.0);
