@@ -1,7 +1,7 @@
 name: dailydeen
 description: "Daily Deen - Islamic daily routine, Namaz, Quran and Azkar tracker."
 publish_to: 'none'
-version: 3.9.0+11
+version: 3.10.0+12
 
 environment:
   sdk: ^3.5.0
@@ -52,6 +52,6 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/icon/icon.png"
-  adaptive_icon_background: "#0F7B4A"
+  adaptive_icon_background: "#FAF6EE"
   adaptive_icon_foreground: "assets/icon/icon_foreground.png"
   min_sdk_android: 21

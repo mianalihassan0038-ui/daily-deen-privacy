@@ -157,7 +157,7 @@ for f in (app / "src/main/kotlin").rglob("MainActivity.kt"):
 launch = (
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
-    '    <item><color android:color="#FF0B4D35" /></item>\n'
+    '    <item><color android:color="#FFFAF6EE" /></item>\n'
     '</layer-list>\n'
 )
 for folder in ("drawable", "drawable-v21"):
