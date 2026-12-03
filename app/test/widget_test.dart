@@ -653,7 +653,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('surah_progress_2')), findsOneWidget);
       // Another surah keeps its own position.
-      await tester.ensureVisible(find.byKey(const Key('surah_1')));
+      await tester.dragUntilVisible(
+          find.byKey(const Key('surah_1')), find.byType(CustomScrollView).first, const Offset(0, 150));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('surah_1')));
       await settleReader(tester);
@@ -661,7 +662,8 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       // Baqarah opens again exactly where it was left.
-      await tester.ensureVisible(find.byKey(const Key('surah_2')));
+      await tester.dragUntilVisible(
+          find.byKey(const Key('surah_2')), find.byType(CustomScrollView).first, const Offset(0, -150));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('surah_2')));
       await settleReader(tester);
