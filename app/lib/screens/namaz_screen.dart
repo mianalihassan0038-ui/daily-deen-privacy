@@ -184,13 +184,15 @@ class _TodayTab extends StatelessWidget {
                     ],
                   ),
                 ),
-                Wrap(spacing: 8, runSpacing: 6, alignment: WrapAlignment.end, children: [
-                  OutlinedButton(onPressed: () => state.changeQaza(1), child: Text(s.t('qaza_add'))),
-                  FilledButton(
-                    onPressed: state.qazaPending > 0 ? () => state.changeQaza(-1) : null,
-                    child: Text(s.t('qaza_done')),
-                  ),
-                ]),
+                Flexible(
+                  child: Wrap(spacing: 8, runSpacing: 6, alignment: WrapAlignment.end, children: [
+                    OutlinedButton(onPressed: () => state.changeQaza(1), child: Text(s.t('qaza_add'))),
+                    FilledButton(
+                      onPressed: state.qazaPending > 0 ? () => state.changeQaza(-1) : null,
+                      child: Text(s.t('qaza_done')),
+                    ),
+                  ]),
+                ),
               ],
             ),
           ),
