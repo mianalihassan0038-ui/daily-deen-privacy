@@ -399,26 +399,6 @@ class _QuickCard extends StatelessWidget {
   }
 }
 
-class _ListLabel extends StatelessWidget {
-  final String text;
-  final Color color;
-  const _ListLabel(this.text, this.color);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-      child: Row(children: [
-        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(text, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-        ),
-      ]),
-    );
-  }
-}
-
 class _Header extends StatelessWidget {
   final DateTime now;
   const _Header({required this.now});
