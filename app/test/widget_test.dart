@@ -49,6 +49,25 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Expands the "N more open" list under the Do-this-now card.
+  Future<void> openMore(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const Key('more_open')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('more_open')));
+    await tester.pumpAndSettle();
+  }
+
+  /// Opens My Chilla (daily plan) from its card on the Progress tab.
+  Future<void> openPlan(WidgetTester tester) async {
+    shellTab.value = Tabs.progress;
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+        find.byKey(const Key('progress_open_chilla')), find.byKey(const Key('reports_list')), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('progress_open_chilla')));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('Splash then onboarding on first launch', (tester) async {
     await pumpApp(tester, onboarded: false, splash: true);
     expect(find.text('Daily Deen'), findsWidgets);
@@ -91,8 +110,16 @@ void main() {
     expect(state.scheduleFor(state.today).where((e) => e.isOpen).map((e) => e.item.id), contains('fajr'));
     expect(find.descendant(of: find.byKey(const Key('now_card')), matching: find.byKey(const Key('now_cta'))), findsOneWidget);
     expect(find.byKey(const Key('home_prayer_fajr')), findsNothing);
-    expect(find.byKey(const Key('quick_morning')), findsNothing);
+    // Quick Track: Namaz, Quran, Morning and Evening azkar.
+    for (final k in ['quick_namaz', 'quick_quran', 'quick_morning', 'quick_evening']) {
+      expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+    }
+    expect(find.byKey(const Key('next_line')), findsOneWidget);
+    // No chilla running: the My Chilla card is not on Home.
+    expect(find.byKey(const Key('open_daily_plan'), skipOffstage: false), findsNothing);
     // Morning azkar is available now, evening azkar is not shown as open.
+    expect(find.byKey(const Key('now_section')), findsNothing);
+    await openMore(tester);
     expect(find.descendant(of: find.byKey(const Key('now_section')), matching: find.byKey(const Key('routine_morning_azkar'))),
         findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('now_section')), matching: find.byKey(const Key('routine_evening_azkar'))),
@@ -114,6 +141,7 @@ void main() {
 
   testWidgets('Tapping a routine check marks it done and updates the score', (tester) async {
     final state = await pumpApp(tester);
+    await openMore(tester);
     final before = state.scoreFor(state.today).done;
     await tester.ensureVisible(find.byKey(const Key('routine_check_morning_azkar')));
     await tester.pumpAndSettle();
@@ -130,10 +158,7 @@ void main() {
     expect(state.activityState(evening, state.today), ActivityState.upcoming);
     expect(state.toggleItem(state.today, evening), isFalse);
     expect(state.isDone(state.today, evening), isFalse);
-    await tester.ensureVisible(find.byKey(const Key('upcoming_section')));
-    await tester.pumpAndSettle();
-    expect(find.descendant(of: find.byKey(const Key('upcoming_section')), matching: find.byIcon(Icons.lock_outline)),
-        findsWidgets);
+    expect(find.byKey(const Key('next_line')), findsOneWidget);
   });
 
   testWidgets('Locked prayer cannot be recorded before its time', (tester) async {
@@ -156,6 +181,7 @@ void main() {
     final state = await pumpApp(tester, after: PrayerName.asr, minutes: 20);
     expect(state.activityState(state.itemById('morning_azkar')!, state.today), ActivityState.missed);
     expect(state.activityState(state.itemById('evening_azkar')!, state.today), ActivityState.active);
+    if (find.byKey(const Key('more_open')).evaluate().isNotEmpty) await openMore(tester);
     expect(find.descendant(of: find.byKey(const Key('now_section')), matching: find.byKey(const Key('routine_evening_azkar'))),
         findsOneWidget);
   });
@@ -398,10 +424,7 @@ void main() {
 
   testWidgets('Daily plan screen: mark items and start chilla', (tester) async {
     final state = await pumpApp(tester, after: PrayerName.isha, minutes: 30);
-    await tester.ensureVisible(find.byKey(const Key('open_daily_plan')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('open_daily_plan')));
-    await tester.pumpAndSettle();
+    await openPlan(tester);
     expect(find.text('My Chilla'), findsWidgets);
     await tester.ensureVisible(find.byKey(const Key('report_check_waqiah')));
     await tester.pumpAndSettle();
@@ -427,10 +450,7 @@ void main() {
     tester.view.physicalSize = const Size(720, 1280);
     tester.view.devicePixelRatio = 2.0;
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('open_daily_plan')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('open_daily_plan')));
-    await tester.pumpAndSettle();
+    await openPlan(tester);
     expect(tester.takeException(), isNull);
   });
 
@@ -474,6 +494,7 @@ void main() {
 
   testWidgets('Routine completion shows Undo and Undo restores it', (tester) async {
     final state = await pumpApp(tester);
+    await openMore(tester);
     await tester.ensureVisible(find.byKey(const Key('routine_check_morning_azkar')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('routine_check_morning_azkar')));
@@ -492,8 +513,15 @@ void main() {
     for (final tab in [0, 1, 2, 3]) {
       await tester.tap(find.byKey(Key('header_tab_$tab')));
       await tester.pumpAndSettle();
+      await tester.dragUntilVisible(
+          find.byKey(const Key('tile_farz')), find.byKey(const Key('reports_list')), const Offset(0, -200));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('tile_farz')), findsOneWidget);
+      await tester.dragUntilVisible(
+          find.byKey(const Key('prayer_stats_card')), find.byKey(const Key('reports_list')), const Offset(0, -200));
       expect(find.byKey(const Key('prayer_stats_card')), findsOneWidget);
+      await tester.drag(find.byKey(const Key('reports_list')), const Offset(0, 3000));
+      await tester.pumpAndSettle();
     }
     await tester.dragUntilVisible(
         find.byKey(const Key('weekly_chart')), find.byKey(const Key('reports_list')), const Offset(0, -300));
@@ -774,5 +802,58 @@ void main() {
     expect(state.bookChapter('test_book'), 2);
     expect(state.chaptersRead('test_book'), contains(1));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('v3.9 Home: sky phase, Quick Track counts and chilla card only when active', (tester) async {
+    final state = await pumpApp(tester, after: PrayerName.dhuhr, minutes: 30);
+    expect(find.text('Midday'), findsOneWidget);
+    state.setPrayer(state.today, 'fajr', PrayerStatus.jamaat);
+    state.setPrayer(state.today, 'dhuhr', PrayerStatus.alone);
+    state.setQuranTarget(1);
+    state.addPages(state.today, 8);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('quick_namaz')), matching: find.textContaining('2/5')), findsOneWidget);
+    // 8 pages with a target of 1: no "8/1".
+    expect(find.descendant(of: find.byKey(const Key('quick_quran')), matching: find.textContaining('8/1')), findsNothing);
+    expect(find.descendant(of: find.byKey(const Key('quick_quran')), matching: find.textContaining('✓')), findsOneWidget);
+    expect(find.byKey(const Key('open_daily_plan'), skipOffstage: false), findsNothing);
+    state.startChilla(state.today);
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+        find.byKey(const Key('open_daily_plan')), find.byKey(const Key('home_list')), const Offset(0, -200));
+    expect(find.byKey(const Key('open_daily_plan')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('v3.9 Namaz hero records the current prayer with Jamaat', (tester) async {
+    final state = await pumpApp(tester, after: PrayerName.asr, minutes: 10);
+    await openTab(tester, 'Namaz');
+    expect(find.byKey(const Key('namaz_hero')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('hero_jamaat')));
+    await tester.pumpAndSettle();
+    expect(state.day(state.today).prayer('asr'), PrayerStatus.jamaat);
+    expect(find.byKey(const Key('hero_jamaat')), findsNothing);
+    await tester.dragUntilVisible(find.byKey(const Key('namaz_qibla')), find.byType(Scrollable).first, const Offset(0, -200));
+    expect(find.byKey(const Key('nafl_tahajjud'), skipOffstage: false), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('v3.9 Urdu small phone: every tab scrolls without overflow', (tester) async {
+    final state = await pumpApp(tester, after: PrayerName.asr, minutes: 20);
+    state.settings.urdu = true;
+    state.startChilla(state.today.subtract(const Duration(days: 4)));
+    state.saveSettings();
+    tester.view.physicalSize = const Size(720, 1400);
+    tester.view.devicePixelRatio = 2.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    for (final t in [Tabs.home, Tabs.namaz, Tabs.quran, Tabs.azkar, Tabs.progress]) {
+      shellTab.value = t;
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -4000));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'tab $t');
+    }
   });
 }

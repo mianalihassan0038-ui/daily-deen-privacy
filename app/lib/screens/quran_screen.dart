@@ -69,10 +69,44 @@ class _QuranScreenState extends State<QuranScreen> {
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                             child: Column(children: [
+                              if (state.lastRead != null) ...[
+                                _ContinueCard(onOpen: _open),
+                                const SizedBox(height: 14),
+                              ],
                               const _TargetCard(),
-                              const SizedBox(height: 10),
-                              if (state.lastRead != null) _ContinueCard(onOpen: _open),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 14),
+                              Row(children: [
+                                Expanded(
+                                  child: Card3D(
+                                    key: const Key('quran_search_field'),
+                                    radius: 18,
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                                    onTap: () => Navigator.of(context)
+                                        .push(MaterialPageRoute(builder: (_) => const QuranSearchScreen())),
+                                    child: Row(children: [
+                                      Icon(Icons.search, color: Theme.of(context).colorScheme.outline),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(s.t('quran_search_hint'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(color: Theme.of(context).colorScheme.outline)),
+                                      ),
+                                    ]),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Material(
+                                  type: MaterialType.transparency,
+                                  child: InkWell(
+                                    key: const Key('quran_saved_btn'),
+                                    borderRadius: BorderRadius.circular(16),
+                                    onTap: () => setState(() => _tab = 2),
+                                    child: const Orb(icon: Icons.bookmark, colors: Jewel.gold, size: 50, radius: 16),
+                                  ),
+                                ),
+                              ]),
+                              const SizedBox(height: 14),
                               SegmentedButton<int>(
                                 showSelectedIcon: false,
                                 segments: [
@@ -115,12 +149,8 @@ class _TargetCard extends StatelessWidget {
     final rec = state.day(today);
     final target = state.settings.quranTarget;
     final ratio = target == 0 ? 0.0 : (rec.quranPages / target).clamp(0.0, 1.0).toDouble();
-    return Card(
-      elevation: 2,
-      shadowColor: Colors.black12,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
+    return Card3D(
+      child: Row(
           children: [
             Expanded(
               child: Column(
@@ -171,10 +201,10 @@ class _TargetCard extends StatelessWidget {
               value: ratio,
               size: 80,
               stroke: 8,
+              color: AppColors.emeraldLight,
               child: Text('${(ratio * 100).round()}%', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
             ),
           ],
-        ),
       ),
     );
   }
@@ -226,17 +256,61 @@ class _ContinueCard extends StatelessWidget {
     final repo = QuranRepository.instance;
     final lr = state.lastRead!;
     final info = repo.surah(lr.surah);
-    return Card(
-      color: AppColors.emerald,
-      child: ListTile(
-        key: const Key('continue_reading'),
-        leading: const Icon(Icons.bookmark, color: AppColors.goldLight),
-        title: Text(s.t('continue_reading'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-        subtitle: Text('${info.name} • ${s.t('ayah')} ${lr.ayah} • ${s.t('page')} ${repo.pageOf(lr.surah, lr.ayah)}',
-            style: const TextStyle(color: Colors.white70)),
-        trailing: const Icon(Icons.play_circle_fill, color: AppColors.goldLight, size: 32),
-        onTap: () => onOpen(lr.surah, lr.ayah),
-      ),
+    final rec = state.day(state.today);
+    final target = state.settings.quranTarget <= 0 ? 1 : state.settings.quranTarget;
+    final ratio = (rec.quranPages / target).clamp(0.0, 1.0).toDouble();
+    final white = Colors.white.withValues(alpha: 0.85);
+    return Card3D(
+      key: const Key('continue_reading'),
+      gradient: jewelGreen,
+      tint: const Color(0xFF064E36),
+      onTap: () => onOpen(lr.surah, lr.ayah),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Orb(icon: Icons.menu_book, colors: Jewel.gold, size: 46, radius: 16),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s.t('continue_tilawat'), style: TextStyle(color: white, fontSize: 12, fontWeight: FontWeight.w700)),
+              Text(info.name, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+              Text(ltr('${s.t('ayah')} ${lr.ayah} • ${s.t('page')} ${repo.pageOf(lr.surah, lr.ayah)}'),
+                  style: TextStyle(color: white, fontSize: 12)),
+            ]),
+          ),
+          Text(info.arabicName, style: quranStyle(context, indoPak: true, size: 22, color: AppColors.goldLight)),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: ratio,
+                minHeight: 7,
+                color: AppColors.goldLight,
+                backgroundColor: Colors.white24,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(ltr('${rec.quranPages}/$target ${s.t('pages')}'),
+              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 12),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: const LinearGradient(colors: [AppColors.goldLight, AppColors.gold]),
+            boxShadow: raisedShadow(const Color(0xFF6B4A00)),
+          ),
+          child: TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: AppColors.emerald, minimumSize: const Size.fromHeight(46)),
+            onPressed: () => onOpen(lr.surah, lr.ayah),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: Text(s.t('continue_reading'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ),
+      ]),
     );
   }
 }
@@ -248,21 +322,37 @@ class SurahNumberBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 40,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: done ? AppColors.emeraldMid : AppColors.gold.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: done
-          ? const Icon(Icons.check, color: Colors.white, size: 20)
-          : Text('$number',
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: Theme.of(context).brightness == Brightness.dark ? AppColors.goldLight : const Color(0xFF7A5B12),
-              )),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SizedBox(
+      width: 44,
+      height: 44,
+      child: Stack(alignment: Alignment.center, children: [
+        Transform.rotate(
+          angle: 0.785398,
+          child: Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              gradient: LinearGradient(
+                colors: done ? Jewel.green : (dark ? const [Color(0xFF3A3220), Color(0xFF2A2416)] : Jewel.goldBg),
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              border: Border.all(color: done ? Colors.white54 : AppColors.gold.withValues(alpha: 0.7), width: 1.4),
+              boxShadow: [BoxShadow(color: AppColors.gold.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 3))],
+            ),
+          ),
+        ),
+        done
+            ? const Icon(Icons.check, color: Colors.white, size: 18)
+            : Text('$number',
+                style: TextStyle(
+                  fontSize: number > 99 ? 11 : 13,
+                  fontWeight: FontWeight.w800,
+                  color: dark ? AppColors.goldLight : const Color(0xFF7A5B12),
+                )),
+      ]),
     );
   }
 }
@@ -284,9 +374,12 @@ class _SurahList extends StatelessWidget {
       itemBuilder: (c, i) {
         final info = surahs[i];
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
-          child: Card(
-            child: ListTile(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+          child: DecoratedBox(
+            decoration: card3d(context, radius: 20),
+            child: Material(
+              type: MaterialType.transparency,
+              child: ListTile(
               key: Key('surah_${info.number}'),
               leading: SurahNumberBadge(info.number, done: readToday.contains(info.number)),
               title: Text(info.name, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -316,6 +409,7 @@ class _SurahList extends StatelessWidget {
               ]),
               trailing: Text(info.arabicName, style: quranStyle(context, indoPak: true, size: 18, color: AppColors.emeraldMid)),
               onTap: () => onOpen(info.number),
+            ),
             ),
           ),
         );

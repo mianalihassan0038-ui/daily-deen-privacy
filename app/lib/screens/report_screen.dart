@@ -14,7 +14,7 @@ import '../widgets/islamic_art.dart';
 import '../widgets/pickers.dart';
 import '../data/azkar.dart';
 import 'azkar_screen.dart';
-import 'home_screen.dart' show showPrayerStatusSheet;
+import 'home_screen.dart' show prayerOrb, prayerVisual, showPrayerStatusSheet;
 import 'navigation.dart' show tryToggle;
 import 'routine_surah_screen.dart';
 
@@ -63,17 +63,15 @@ class _ReportScreenState extends State<ReportScreen> {
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
-          _PlanHeader(title: s.t('my_daily_plan')),
+          _PlanHeader(title: s.t('my_daily_plan'), chilla: chilla),
           Transform.translate(
             offset: const Offset(0, -30),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 // ---------- date | chilla | day ----------
-                Card(
-                  elevation: 4,
-                  shadowColor: Colors.black26,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                DecoratedBox(
+                  decoration: card3d(context, radius: 30),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     child: Row(children: [
@@ -166,11 +164,7 @@ class _ReportScreenState extends State<ReportScreen> {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           child: Row(children: [
-                            const CircleAvatar(
-                              radius: 18,
-                              backgroundColor: AppColors.creamDark,
-                              child: Icon(Icons.mosque, color: AppColors.emerald, size: 20),
-                            ),
+                            Orb(icon: prayerVisual(prayerKeys[i]).$1, colors: prayerOrb(prayerKeys[i]), size: 38, radius: 13),
                             Expanded(
                               child: Text(s.t(prayerKeys[i]),
                                   textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -423,85 +417,65 @@ class _ReportScreenState extends State<ReportScreen> {
 /// an arch with the title.
 class _PlanHeader extends StatelessWidget {
   final String title;
-  const _PlanHeader({required this.title});
+  final (int, int)? chilla;
+  const _PlanHeader({required this.title, required this.chilla});
 
   @override
   Widget build(BuildContext context) {
+    final s = AppScope.of(context).s;
     final canPop = Navigator.of(context).canPop();
-    return SizedBox(
-      height: 230,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(gradient: AppColors.headerGradient),
-        child: Stack(children: [
-          const Positioned.fill(child: CustomPaint(painter: GeometricPatternPainter())),
-          const Positioned(right: 0, left: 120, bottom: 30, height: 110, child: CustomPaint(painter: MosqueSkylinePainter(color: Color(0x55000000)))),
-          const Positioned(top: 50, right: 90, width: 44, height: 44, child: CustomPaint(painter: CrescentPainter())),
-          const Positioned(top: 0, left: 12, width: 28, height: 100, child: CustomPaint(painter: LanternPainter())),
-          const Positioned(top: 0, right: 12, width: 28, height: 100, child: CustomPaint(painter: LanternPainter())),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 30,
-            child: Center(
-              child: ClipPath(
-                clipper: _ArchClipper(),
-                child: Container(
-                  width: 250,
-                  height: 140,
-                  padding: const EdgeInsets.fromLTRB(16, 50, 16, 8),
-                  decoration: const BoxDecoration(
-                    color: AppColors.emerald,
-                    border: Border(bottom: BorderSide(color: AppColors.gold, width: 2)),
-                  ),
+    final c = chilla;
+    return IslamicHeaderBackground(
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 16, 64),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              if (canPop) const BackButton(color: Colors.white) else const SizedBox(width: 8),
+              const Spacer(),
+            ]),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8),
+              child: Row(children: [
+                ProgressRing(
+                  value: c == null ? 0 : c.$2 / 40,
+                  size: 74,
+                  stroke: 7,
+                  color: AppColors.goldLight,
+                  trackColor: Colors.white30,
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(title,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                color: AppColors.goldLight, fontSize: 24, height: 1.6, fontWeight: FontWeight.w700, fontFamily: urduFont)),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Container(width: 60, height: 1, color: AppColors.gold),
-                      const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.diamond, size: 10, color: AppColors.gold)),
-                      Container(width: 60, height: 1, color: AppColors.gold),
-                    ]),
+                    Text(c == null ? '—' : ltr('${c.$2}'),
+                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                    Text(ltr('/ 40'), style: const TextStyle(color: Colors.white, fontSize: 11)),
                   ]),
                 ),
-              ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title,
+                        key: const Key('plan_title'),
+                        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+                    Text(
+                      c == null
+                          ? s.t('daily_plan_sub')
+                          : ltr('${s.t('chilla')} ${c.$1.toString().padLeft(2, '0')} • ${s.t('day')} ${c.$2} / 40'),
+                      maxLines: 2,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                    ),
+                  ]),
+                ),
+              ]),
             ),
-          ),
-          if (canPop)
-            const SafeArea(child: Padding(padding: EdgeInsets.only(left: 4, top: 4), child: BackButton(color: Colors.white))),
-        ]),
+          ]),
+        ),
       ),
     );
   }
 }
 
-class _ArchClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    final w = size.width, h = size.height;
-    return Path()
-      ..moveTo(0, h)
-      ..lineTo(0, h * 0.55)
-      ..quadraticBezierTo(0, h * 0.28, w * 0.28, h * 0.22)
-      ..quadraticBezierTo(w * 0.45, h * 0.18, w * 0.5, 0)
-      ..quadraticBezierTo(w * 0.55, h * 0.18, w * 0.72, h * 0.22)
-      ..quadraticBezierTo(w, h * 0.28, w, h * 0.55)
-      ..lineTo(w, h)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
 /// Card with a green ribbon title on top (as in the design).
+/// Raised card with an orb + title row on top.
 class _RibbonCard extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -510,27 +484,24 @@ class _RibbonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: const BoxDecoration(
-            gradient: AppColors.headerGradient,
-            border: Border(bottom: BorderSide(color: AppColors.gold, width: 1.5)),
+    return DecoratedBox(
+      decoration: card3d(context, radius: 24),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+            child: Row(children: [
+              Orb(icon: icon, colors: Jewel.green, size: 38, radius: 13),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              ),
+            ]),
           ),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Container(width: 40, height: 1, color: AppColors.gold),
-            const SizedBox(width: 10),
-            Icon(icon, color: AppColors.goldLight, size: 26),
-            const SizedBox(width: 8),
-            Text(title, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(width: 10),
-            Container(width: 40, height: 1, color: AppColors.gold),
-          ]),
-        ),
-        child,
-      ]),
+          child,
+        ]),
+      ),
     );
   }
 }

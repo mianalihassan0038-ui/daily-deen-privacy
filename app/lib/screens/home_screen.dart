@@ -11,13 +11,13 @@ import '../services/hijri.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
 import '../widgets/islamic_art.dart';
+import '../widgets/sky.dart';
 import 'azkar_screen.dart';
 import 'chilla_screen.dart';
 import 'more_screen.dart';
 import 'navigation.dart';
 import 'report_screen.dart';
 import '../services/report.dart';
-import 'routine_screen.dart';
 import 'settings_screen.dart';
 import 'shell.dart';
 import '../services/schedule.dart';
@@ -33,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? _timer;
   DateTime _now = clock();
   bool _showEarlier = false;
+  bool _showOpen = false;
   bool _resumed = true;
 
   bool get _visible => shellTab.value == Tabs.home && _resumed;
@@ -89,7 +90,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final s = state.s;
-    final theme = Theme.of(context);
     final now = _now;
     final today = DateTime(now.year, now.month, now.day);
     final entries = state.scheduleFor(today, now: now);
@@ -116,8 +116,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     current ??= upcoming.firstOrNull;
     final otherOpen = open.where((e) => e != current).toList();
     final nextUp = upcoming.where((e) => e != current).take(4).toList();
-    final completedCount = earlier.where((e) => e.state == ActivityState.completed).length;
+
     final missedCount = earlier.where((e) => e.state == ActivityState.missed).length;
+    final chillaActive = state.chillaOn(today) != null;
 
     return ListView(
       key: const Key('home_list'),
@@ -125,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       children: [
         _Header(now: now),
         Transform.translate(
-          offset: const Offset(0, -26),
+          offset: const Offset(0, -30),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
@@ -143,105 +144,257 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 12),
                 ],
-                if (current != null) _NowCard(entry: current, upcoming: isUpcoming, now: now),
+                if (current != null)
+                  _NowCard(
+                    entry: current,
+                    upcoming: isUpcoming,
+                    now: now,
+                    next: nextUp.firstOrNull,
+                    moreOpen: otherOpen.length,
+                    showingMore: _showOpen,
+                    onMore: () => setState(() => _showOpen = !_showOpen),
+                  ),
                 if (current == null && entries.isNotEmpty)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(children: [
-                        const Icon(Icons.celebration, color: AppColors.gold),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(s.t('all_done'), style: const TextStyle(fontWeight: FontWeight.w700))),
-                      ]),
-                    ),
-                  ),
-                if (otherOpen.isNotEmpty) ...[
-                  _ListLabel('${s.t('now_available')} (${otherOpen.length})', AppColors.onTime),
-                  Card(
-                    key: const Key('now_section'),
-                    child: Column(children: [
-                      for (var i = 0; i < otherOpen.length; i++) ...[
-                        RoutineTile(item: otherOpen[i].item, date: otherOpen[i].date, now: now),
-                        if (i < otherOpen.length - 1) const Divider(indent: 60),
-                      ],
-                    ]),
-                  ),
-                ],
-                if (nextUp.isNotEmpty) ...[
-                  SectionTitle(
-                    s.t('coming_up'),
-                    actionLabel: s.t('full_schedule'),
-                    onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RoutineScreen())),
-                  ),
-                  Card(
-                    key: const Key('upcoming_section'),
-                    child: Column(children: [
-                      for (final e in nextUp) RoutineTile(item: e.item, date: e.date, now: now),
-                    ]),
-                  ),
-                ],
-                if (earlier.isNotEmpty) ...[
-                  InkWell(
-                    key: const Key('earlier_toggle'),
-                    onTap: () => setState(() => _showEarlier = !_showEarlier),
+                  Card3D(
                     child: Row(children: [
-                      Expanded(
-                        child: _ListLabel(
-                          '${s.t('earlier_today')}  ✓ $completedCount   ✗ $missedCount',
-                          theme.colorScheme.outline,
-                        ),
-                      ),
-                      Icon(_showEarlier ? Icons.expand_less : Icons.expand_more),
+                      const Orb(icon: Icons.celebration, colors: Jewel.gold, size: 42, radius: 14),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(s.t('all_done'), style: const TextStyle(fontWeight: FontWeight.w800))),
                     ]),
                   ),
-                  if (_showEarlier)
-                    Card(
-                      key: const Key('earlier_section'),
+                if (_showOpen && otherOpen.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  DecoratedBox(
+                    key: const Key('now_section'),
+                    decoration: card3d(context, radius: 22),
+                    child: Material(
+                      type: MaterialType.transparency,
                       child: Column(children: [
-                        for (final e in earlier) RoutineTile(item: e.item, date: e.date, now: now),
+                        for (var i = 0; i < otherOpen.length; i++) ...[
+                          RoutineTile(item: otherOpen[i].item, date: otherOpen[i].date, now: now),
+                          if (i < otherOpen.length - 1) const Divider(indent: 60),
+                        ],
                       ]),
                     ),
+                  ),
                 ],
-                const SizedBox(height: 12),
-                const _PlanCard(),
-                SectionTitle(s.t('dua_of_day')),
+                _SectionHead(s.t('quick_track')),
+                const _QuickGrid(),
+                if (earlier.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  _EarlierPill(
+                    missed: missedCount,
+                    open: _showEarlier,
+                    onTap: () => setState(() => _showEarlier = !_showEarlier),
+                  ),
+                  if (_showEarlier) ...[
+                    const SizedBox(height: 10),
+                    DecoratedBox(
+                      key: const Key('earlier_section'),
+                      decoration: card3d(context, radius: 22),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: Column(children: [
+                          for (final e in earlier) RoutineTile(item: e.item, date: e.date, now: now),
+                        ]),
+                      ),
+                    ),
+                  ],
+                ],
+                _SectionHead(s.t('dua_of_day')),
                 const _DuaOfDayCard(),
-                const SizedBox(height: 16),
-                Row(children: [
-                  Expanded(
-                    child: _StatCard(
-                      icon: Icons.local_fire_department,
-                      color: Colors.deepOrange,
-                      value: '${state.currentStreak()}',
-                      label: s.t('current_streak'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _StatCard(
-                      icon: Icons.emoji_events,
-                      color: AppColors.gold,
-                      value: '${state.bestStreak()}',
-                      label: s.t('best_streak'),
-                    ),
-                  ),
-                ]),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  key: const Key('more_features'),
-                  onPressed: () =>
-                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MoreFeaturesScreen())),
-                  icon: const Icon(Icons.apps),
-                  label: Text(s.t('more_features')),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                ),
+                // My Chilla only while a chilla is running; otherwise the
+                // page ends after the dua.
+                if (chillaActive) ...[
+                  _SectionHead(s.t('my_daily_plan')),
+                  const _PlanCard(),
+                ],
                 const SizedBox(height: 8),
-                Text(s.t('score_hint'), textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
               ],
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SectionHead extends StatelessWidget {
+  final String text;
+  const _SectionHead(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final urdu = AppScope.of(context).settings.urdu;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
+      child: Text(text,
+          style: urdu
+              ? const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)
+              : displayStyle(size: 19, weight: FontWeight.w700)),
+    );
+  }
+}
+
+/// Collapsed "Earlier today · N missed ›" pill.
+class _EarlierPill extends StatelessWidget {
+  final int missed;
+  final bool open;
+  final VoidCallback onTap;
+  const _EarlierPill({required this.missed, required this.open, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context).s;
+    return Card3D(
+      key: const Key('earlier_toggle'),
+      radius: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      onTap: onTap,
+      child: Row(children: [
+        const Orb(icon: Icons.history, colors: Jewel.sky, size: 30, radius: 10),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(s.t('earlier_today'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        if (missed > 0)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            decoration: BoxDecoration(color: AppColors.missed.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+            child: Text('${ltr('$missed')} ${s.t('missed')}',
+                style: const TextStyle(color: AppColors.missed, fontWeight: FontWeight.w700, fontSize: 12)),
+          ),
+        Icon(open ? Icons.expand_less : Icons.chevron_right, color: Theme.of(context).colorScheme.outline),
+      ]),
+    );
+  }
+}
+
+/// Quick Track: Namaz, Quran, Morning and Evening azkar at a glance.
+class _QuickGrid extends StatelessWidget {
+  const _QuickGrid();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final s = state.s;
+    final urdu = state.settings.urdu;
+    final today = state.today;
+    final rec = state.day(today);
+    final target = state.settings.quranTarget <= 0 ? 1 : state.settings.quranTarget;
+    const prayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    final prayed = prayers.where((k) => rec.prayer(k) != PrayerStatus.none && rec.prayer(k) != PrayerStatus.missed).length;
+    int azkarDone(AzkarType t) => coreAzkarDone(t, (k) => state.azkarCount(today, k));
+    final mTotal = coreAzkarIndices(AzkarType.morning).length;
+    final eTotal = coreAzkarIndices(AzkarType.evening).length;
+    final mDone = rec.done.contains('morning_azkar');
+    final eDone = rec.done.contains('evening_azkar');
+    final pages = rec.quranPages;
+
+    Widget tile(Widget t) => Expanded(child: t);
+    return Column(children: [
+      IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          tile(_QuickCard(
+            key: const Key('quick_namaz'),
+            icon: Icons.mosque,
+            colors: Jewel.blue,
+            title: s.t('namaz'),
+            value: ltr('$prayed/5'),
+            progress: prayed / 5,
+            onTap: () => ShellScope.go(context, Tabs.namaz),
+          )),
+          const SizedBox(width: 12),
+          tile(_QuickCard(
+            key: const Key('quick_quran'),
+            icon: Icons.menu_book,
+            colors: Jewel.green,
+            title: s.t('quran'),
+            // Never show "8/1": once the target is met, show pages read.
+            value: pages >= target ? '${ltr('$pages')} ${s.t('pages')} ✓' : '${ltr('$pages/$target')} ${s.t('pages')}',
+            progress: pages / target,
+            onTap: () => ShellScope.go(context, Tabs.quran),
+          )),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          tile(_QuickCard(
+            key: const Key('quick_morning'),
+            icon: Icons.wb_sunny,
+            colors: Jewel.gold,
+            title: s.t('morning_azkar'),
+            value: mDone ? s.t('completed') : ltr('${azkarDone(AzkarType.morning)}/$mTotal'),
+            progress: mDone ? 1 : azkarDone(AzkarType.morning) / mTotal,
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const AzkarDetailScreen(type: AzkarType.morning))),
+          )),
+          const SizedBox(width: 12),
+          tile(_QuickCard(
+            key: const Key('quick_evening'),
+            icon: Icons.nights_stay,
+            colors: Jewel.violet,
+            title: s.t('evening_azkar'),
+            value: eDone ? s.t('completed') : ltr('${azkarDone(AzkarType.evening)}/$eTotal'),
+            progress: eDone ? 1 : azkarDone(AzkarType.evening) / eTotal,
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const AzkarDetailScreen(type: AzkarType.evening))),
+          )),
+        ]),
+      ),
+      if (urdu) const SizedBox(height: 2),
+    ]);
+  }
+}
+
+class _QuickCard extends StatelessWidget {
+  final IconData icon;
+  final List<Color> colors;
+  final String title;
+  final String value;
+  final double progress;
+  final VoidCallback onTap;
+  const _QuickCard({
+    super.key,
+    required this.icon,
+    required this.colors,
+    required this.title,
+    required this.value,
+    required this.progress,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = progress.clamp(0.0, 1.0).toDouble();
+    final done = p >= 1;
+    return Card3D(
+      radius: 22,
+      padding: const EdgeInsets.all(14),
+      onTap: onTap,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Orb(icon: icon, colors: colors, size: 42, radius: 14),
+          const Spacer(),
+          done
+              ? const Orb(icon: Icons.check, colors: Jewel.green, size: 30, radius: 15)
+              : ProgressRing(
+                  value: p,
+                  size: 32,
+                  stroke: 4,
+                  color: colors.first,
+                  trackColor: colors.first.withValues(alpha: 0.15),
+                ),
+        ]),
+        const SizedBox(height: 10),
+        Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 2),
+        Text(value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontWeight: FontWeight.w700, color: colors.last, fontSize: 13)),
+      ]),
     );
   }
 }
@@ -279,63 +432,89 @@ class _Header extends StatelessWidget {
     final hijri = HijriDate.fromGregorian(today, adjustDays: state.settings.hijriAdjust);
     final name = state.settings.userName.trim();
     final dateLine = urdu
-        ? '${weekdaysUr[today.weekday - 1]}، ${today.day} ${monthsUr[today.month - 1]} ${today.year}  •  ${hijri.format(true)}'
-        : '${weekdaysEn[today.weekday - 1].substring(0, 3)}, ${today.day} ${monthsEn[today.month - 1].substring(0, 3)} ${today.year}  •  ${hijri.format(false)}';
+        ? '${weekdaysUr[today.weekday - 1]}، ${today.day} ${monthsUr[today.month - 1]}  •  ${hijri.format(true)}'
+        : '${weekdaysEn[today.weekday - 1].substring(0, 3)}, ${today.day} ${monthsEn[today.month - 1].substring(0, 3)}  •  ${hijri.format(false)}';
     final photo = state.settings.profileImage;
+    final phase = skyPhaseFor(state);
+    final phaseLabel = s.t('phase_${phase.name}');
+    final phaseIcon = switch (phase) {
+      SkyPhase.sunrise => Icons.wb_twilight,
+      SkyPhase.noon => Icons.wb_sunny,
+      SkyPhase.sunset => Icons.wb_twilight,
+      SkyPhase.night => Icons.nightlight_round,
+    };
+
+    Widget roundBtn(Key key, String tip, IconData icon, VoidCallback onTap) => Padding(
+          padding: const EdgeInsetsDirectional.only(start: 6),
+          child: IconButton(
+            key: key,
+            tooltip: tip,
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.white.withValues(alpha: 0.22),
+              side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
+            ),
+            icon: Icon(icon, color: Colors.white),
+            onPressed: onTap,
+          ),
+        );
 
     return IslamicHeaderBackground(
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 12, 46),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name.isEmpty ? s.t('salam') : '${s.t('salam_comma')} $name 👋',
-                      style: state.settings.urdu
-                          ? const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)
-                          : displayStyle(size: 24, color: Colors.white),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(dateLine, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                    const SizedBox(height: 4),
-                    Row(children: [
-                      const Icon(Icons.location_on, size: 14, color: AppColors.goldLight),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(state.settings.locationName,
-                            overflow: TextOverflow.ellipsis,
-                            // Coordinates / Latin names must not be reordered in RTL.
-                            textDirection: RegExp(r'^[\x00-\x7F]*$').hasMatch(state.settings.locationName)
-                                ? TextDirection.ltr
-                                : null,
-                            style: const TextStyle(color: AppColors.goldLight, fontSize: 13, fontWeight: FontWeight.w600)),
-                      ),
-                    ]),
-                  ],
+          padding: const EdgeInsets.fromLTRB(20, 10, 12, 92),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
                 ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(phaseIcon, size: 14, color: Colors.white),
+                  const SizedBox(width: 6),
+                  Text(phaseLabel,
+                      key: const Key('sky_phase'),
+                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                ]),
               ),
-              Column(children: [
-                IconButton(
-                  key: const Key('settings_button'),
-                  tooltip: s.t('settings'),
-                  style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.15)),
-                  icon: const Icon(Icons.settings_outlined, color: Colors.white),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-                ),
-                if (photo != null && File(photo).existsSync())
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: CircleAvatar(radius: 18, backgroundImage: FileImage(File(photo))),
-                  ),
-              ]),
-            ],
-          ),
+              const Spacer(),
+              if (photo != null && File(photo).existsSync())
+                CircleAvatar(radius: 18, backgroundImage: FileImage(File(photo))),
+              roundBtn(const Key('more_features'), s.t('more_features'), Icons.apps_rounded,
+                  () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MoreFeaturesScreen()))),
+              roundBtn(const Key('settings_button'), s.t('settings'), Icons.settings_outlined,
+                  () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+            ]),
+            const SizedBox(height: 10),
+            Text(
+              name.isEmpty ? s.t('salam') : '${s.t('salam_comma')} $name',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: urdu
+                  ? const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)
+                  : displayStyle(size: 25, color: Colors.white),
+            ),
+            const SizedBox(height: 4),
+            Text(dateLine,
+                maxLines: 2,
+                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 2),
+            Row(children: [
+              const Icon(Icons.location_on, size: 14, color: Colors.white),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(state.settings.locationName,
+                    overflow: TextOverflow.ellipsis,
+                    // Coordinates / Latin names must not be reordered in RTL.
+                    textDirection:
+                        RegExp(r'^[\x00-\x7F]*$').hasMatch(state.settings.locationName) ? TextDirection.ltr : null,
+                    style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+              ),
+            ]),
+          ]),
         ),
       ),
     );
@@ -347,7 +526,19 @@ class _NowCard extends StatelessWidget {
   final ScheduledActivity entry;
   final bool upcoming;
   final DateTime now;
-  const _NowCard({required this.entry, required this.upcoming, required this.now});
+  final ScheduledActivity? next;
+  final int moreOpen;
+  final bool showingMore;
+  final VoidCallback onMore;
+  const _NowCard({
+    required this.entry,
+    required this.upcoming,
+    required this.now,
+    required this.next,
+    required this.moreOpen,
+    required this.showingMore,
+    required this.onMore,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -361,8 +552,6 @@ class _NowCard extends StatelessWidget {
     final remaining = (upcoming ? w.start : w.end).difference(now);
     final (icon, color) = categoryVisual(item.category);
     final yesterday = entry.date.isBefore(DateTime(now.year, now.month, now.day));
-    final next = state.nextPrayer(now);
-    final toNext = next.value.difference(now.toUtc());
 
     String cta;
     VoidCallback? onCta;
@@ -381,82 +570,122 @@ class _NowCard extends StatelessWidget {
       cta = s.t('mark_completed');
       onCta = () => tryToggle(context, state, entry.date, item);
     }
+    final orbColors = [Color.lerp(color, Colors.white, 0.25)!, Color.lerp(color, Colors.black, 0.35)!];
+    final muted = theme.colorScheme.outline;
 
-    return Card(
+    return Container(
       key: const Key('now_card'),
-      clipBehavior: Clip.antiAlias,
-      child: Container(
-        decoration: BoxDecoration(
-          border: BorderDirectional(
-            start: BorderSide(color: upcoming ? theme.colorScheme.outline : AppColors.emeraldLight, width: 5),
+      decoration: card3d(context, radius: 26, tint: const Color(0xFF064E36)),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: Text(upcoming ? s.t('next_activity') : s.t('do_this_now'),
+                style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.emeraldMid, fontSize: 13, letterSpacing: urdu ? 0 : 0.6)),
           ),
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(
-              child: Text(upcoming ? s.t('next_activity') : s.t('current_activity'),
-                  style: TextStyle(fontWeight: FontWeight.w600, color: theme.colorScheme.outline)),
-            ),
-            StateChip(state: upcoming ? ActivityState.upcoming : entry.state),
-          ]),
-          const SizedBox(height: 8),
-          Row(children: [
-            IconBadge(icon, color: color, size: 40),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(item.name(urdu) + (yesterday ? ' (${s.t('yesterday')})' : ''),
-                    key: const Key('now_title'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: urdu ? const TextStyle(fontSize: 19, fontWeight: FontWeight.w800) : displayStyle(size: 20)),
-                Text('${formatTime(w.start, urdu: urdu)} – ${formatTime(w.end, urdu: urdu)}',
-                    style: theme.textTheme.bodySmall),
-              ]),
-            ),
-          ]),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              '${upcoming ? s.t('starts_in') : s.t('time_left')}  ${formatDuration(remaining.isNegative ? Duration.zero : remaining)}',
-              key: const Key('countdown'),
-              style: urdu
-                  ? TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: theme.colorScheme.primary)
-                  : displayStyle(size: 23, weight: FontWeight.w700, color: theme.colorScheme.primary),
-            ),
+          StateChip(state: upcoming ? ActivityState.upcoming : entry.state),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Orb(icon: icon, colors: orbColors, size: 50, radius: 17),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(item.name(urdu) + (yesterday ? ' (${s.t('yesterday')})' : ''),
+                  key: const Key('now_title'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: urdu ? const TextStyle(fontSize: 19, fontWeight: FontWeight.w800) : displayStyle(size: 21)),
+              Text(ltr('${formatTime(w.start, urdu: urdu)} – ${formatTime(w.end, urdu: urdu)}'),
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+            ]),
           ),
-          if (progress != null && !upcoming) ...[
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: progress.$2 == 0 ? 0 : (progress.$1 / progress.$2).clamp(0.0, 1.0).toDouble(),
-                minHeight: 7,
+        ]),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.emeraldLight.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(children: [
+            Icon(upcoming ? Icons.lock_clock : Icons.timer_outlined, size: 18, color: AppColors.emeraldMid),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  '${upcoming ? s.t('starts_in') : s.t('time_left')}  ${formatDuration(remaining.isNegative ? Duration.zero : remaining)}',
+                  key: const Key('countdown'),
+                  style: urdu
+                      ? const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.emeraldMid)
+                      : displayStyle(size: 19, weight: FontWeight.w700, color: AppColors.emeraldMid),
+                ),
               ),
             ),
-          ],
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              key: const Key('now_cta'),
-              onPressed: onCta,
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text(cta)),
+          ]),
+        ),
+        if (progress != null && !upcoming) ...[
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: progress.$2 == 0 ? 0 : (progress.$1 / progress.$2).clamp(0.0, 1.0).toDouble(),
+              minHeight: 7,
+              color: AppColors.emeraldLight,
+              backgroundColor: AppColors.emeraldLight.withValues(alpha: 0.15),
             ),
           ),
-          if (item.prayerKey == null) ...[
-            const SizedBox(height: 8),
-            Text(
-              '${s.t('next_prayer_title')}: ${s.t(next.key.name)} ${formatTime(next.value, urdu: urdu)} • '
-              '${formatDuration(toNext.isNegative ? Duration.zero : toNext)}',
-              style: theme.textTheme.bodySmall,
+        ],
+        const SizedBox(height: 12),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: onCta == null ? null : jewelGreen,
+            boxShadow: onCta == null ? null : raisedShadow(const Color(0xFF064E36)),
+          ),
+          child: FilledButton(
+            key: const Key('now_cta'),
+            onPressed: onCta,
+            style: FilledButton.styleFrom(
+              backgroundColor: onCta == null ? null : Colors.transparent,
+              shadowColor: Colors.transparent,
+              minimumSize: const Size.fromHeight(50),
             ),
-          ],
-        ]),
-      ),
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(cta, style: const TextStyle(fontWeight: FontWeight.w800))),
+          ),
+        ),
+        if (next != null || moreOpen > 0) ...[
+          const SizedBox(height: 8),
+          Row(children: [
+            if (next != null)
+              Expanded(
+                child: Text(
+                  '${s.t('next')}: ${next!.item.name(urdu)} • ${ltr(formatTime(next!.window.start, urdu: urdu))}',
+                  key: const Key('next_line'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+              )
+            else
+              const Spacer(),
+            if (moreOpen > 0)
+              TextButton(
+                key: const Key('more_open'),
+                onPressed: onMore,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.emeraldMid,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 36),
+                ),
+                child: Text('${ltr('$moreOpen')} ${s.t('more_open')} ${showingMore ? '˄' : '›'}',
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+          ]),
+        ],
+      ]),
     );
   }
 }
@@ -499,6 +728,16 @@ class StateChip extends StatelessWidget {
       'asr' => (Icons.light_mode, const Color(0xFFD9822B)),
       'maghrib' => (Icons.wb_twilight, const Color(0xFFD45A3A)),
       _ => (Icons.nightlight_round, const Color(0xFF5B4BB7)),
+    };
+
+/// Gradient for each prayer's orb.
+List<Color> prayerOrb(String key) => switch (key) {
+      'fajr' => Jewel.sky,
+      'sunrise' => Jewel.gold,
+      'dhuhr' => Jewel.gold,
+      'asr' => Jewel.orange,
+      'maghrib' => Jewel.rose,
+      _ => Jewel.violet,
     };
 
 String statusLabel(S s, PrayerStatus st) => switch (st) {
@@ -565,58 +804,40 @@ class _DuaOfDayCard extends StatelessWidget {
     final dayOfYear = today.difference(DateTime(today.year)).inDays;
     final dua = pool[dayOfYear % pool.length];
     final title = urdu ? dua.titleUr : dua.titleEn;
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ZikrDetailScreen(zikr: dua))),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (title.isNotEmpty) Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              Text(dua.arabic,
-                  textDirection: TextDirection.rtl,
-                  textAlign: TextAlign.center,
-                  maxLines: 3,
+    return Card3D(
+      key: const Key('dua_card'),
+      gradient: jewelGreen,
+      tint: const Color(0xFF064E36),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ZikrDetailScreen(zikr: dua))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            const Orb(icon: Icons.auto_awesome, colors: Jewel.gold, size: 34, radius: 12),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(title.isEmpty ? AppScope.of(context).s.t('dua_of_day') : title,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: arabicStyle(context, size: 22)),
-              const SizedBox(height: 6),
-              Text(urdu ? urduText(dua.ur) : dua.en, maxLines: 3, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 6),
-              Text(dua.reference,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic, color: AppColors.gold)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String value;
-  final String label;
-  const _StatCard({required this.icon, required this.color, required this.value, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(children: [
-          IconBadge(icon, color: color),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
-            ]),
-          ),
-        ]),
+                  style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.goldLight)),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          Text(dua.arabic,
+              textDirection: TextDirection.rtl,
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: arabicStyle(context, size: 22).copyWith(color: Colors.white)),
+          const SizedBox(height: 8),
+          Text(urdu ? urduText(dua.ur) : dua.en,
+              maxLines: urdu ? 4 : 3,
+              overflow: TextOverflow.ellipsis,
+              style: (urdu ? urduStyle(context) : const TextStyle()).copyWith(color: Colors.white.withValues(alpha: 0.92))),
+          const SizedBox(height: 6),
+          Text(dua.reference,
+              style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: AppColors.goldLight)),
+        ],
       ),
     );
   }
@@ -732,13 +953,16 @@ class _PlanCard extends StatelessWidget {
     final chilla = state.chillaOn(state.today);
     final (done, total) = chillaProgress(state, state.today);
     void open() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReportScreen()));
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+    return DecoratedBox(
+      decoration: card3d(context, gradient: jewelGreen, tint: const Color(0xFF064E36), radius: 24),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
         key: const Key('open_daily_plan'),
         onTap: open,
         child: Ink(
-          decoration: const BoxDecoration(gradient: AppColors.headerGradient),
           child: Stack(children: [
             const Positioned(
               right: 0,
@@ -815,6 +1039,7 @@ class _PlanCard extends StatelessWidget {
             ),
           ]),
         ),
+      ),
       ),
     );
   }

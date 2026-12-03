@@ -481,3 +481,44 @@ class RosaryLine extends StatelessWidget {
     );
   }
 }
+
+/// Raised 3D card: soft gradient, white top edge and a deep soft shadow.
+class Card3D extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final Gradient? gradient;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final Color? tint;
+  const Card3D({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.gradient,
+    this.padding = const EdgeInsets.all(16),
+    this.radius = 24,
+    this.tint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: card3d(context, gradient: gradient, tint: tint, radius: radius),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(radius),
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// Emerald "jewel" gradient used for hero cards.
+const jewelGreen = LinearGradient(
+  colors: [Color(0xFF12A070), Color(0xFF0E7A55), Color(0xFF064E36)],
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+);

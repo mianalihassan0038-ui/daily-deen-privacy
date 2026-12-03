@@ -8,6 +8,8 @@ import '../app_state.dart';
 import '../core/theme.dart';
 import '../data/azkar.dart';
 import '../data/azkar_fazilat.dart';
+import '../data/routine.dart';
+import '../services/schedule.dart';
 import '../widgets/common.dart';
 import '../widgets/pickers.dart';
 import 'shell.dart';
@@ -117,31 +119,52 @@ class AzkarCategoriesList extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
+        const _ReadNowCard(),
         SectionTitle(s.t('categories')),
-        Card(
-          child: Column(children: [
+        LayoutBuilder(builder: (context, box) {
+          final w = (box.maxWidth - 12) / 2;
+          return Wrap(spacing: 12, runSpacing: 12, children: [
             for (final t in AzkarType.values)
-              Builder(builder: (context) {
-                final (icon, color) = azkarVisual(t);
-                final core = coreAzkarIndices(t).length;
-                final extras = azkar[t]!.length - core;
-                final doneCount = coreAzkarDone(t, (k) => state.azkarCount(today, k));
-                final routineId = azkarRoutineId[t];
-                final setDone = routineId != null && state.day(today).done.contains(routineId);
-                return ListTile(
-                  key: Key('azkar_cat_${t.name}'),
-                  leading: IconBadge(icon, color: color),
-                  title: Text(azkarTypeNames[t]![urdu ? 1 : 0], style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text('${ltr('$doneCount / $core')} ${s.t('completed').toLowerCase()}'
-                      '${extras > 0 ? '  •  +$extras ${s.t('extra_azkar_short')}' : ''}'),
-                  trailing: setDone
-                      ? const Icon(Icons.check_circle, color: AppColors.onTime)
-                      : const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AzkarDetailScreen(type: t))),
-                );
-              }),
-          ]),
-        ),
+              SizedBox(
+                width: w,
+                child: Builder(builder: (context) {
+                  final (icon, color) = azkarVisual(t);
+                  final core = coreAzkarIndices(t).length;
+                  final doneCount = coreAzkarDone(t, (k) => state.azkarCount(today, k));
+                  final routineId = azkarRoutineId[t];
+                  final setDone = routineId != null && state.day(today).done.contains(routineId);
+                  final orb = [Color.lerp(color, Colors.white, 0.25)!, Color.lerp(color, Colors.black, 0.35)!];
+                  final dark = Theme.of(context).brightness == Brightness.dark;
+                  return Card3D(
+                    key: Key('azkar_cat_${t.name}'),
+                    radius: 22,
+                    padding: const EdgeInsets.all(14),
+                    gradient: dark
+                        ? null
+                        : LinearGradient(
+                            colors: [Colors.white, Color.lerp(Colors.white, color, 0.13)!],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AzkarDetailScreen(type: t))),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Row(children: [
+                        Orb(icon: icon, colors: orb, size: 42, radius: 14),
+                        const Spacer(),
+                        if (setDone) const Icon(Icons.check_circle, color: AppColors.onTime, size: 22),
+                      ]),
+                      const SizedBox(height: 10),
+                      Text(azkarTypeNames[t]![urdu ? 1 : 0],
+                          maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 2),
+                      Text(ltr('$doneCount / $core'),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: orb.last)),
+                    ]),
+                  );
+                }),
+              ),
+          ]);
+        }),
         if (uniqueFavs.isNotEmpty) ...[
           SectionTitle(s.t('favourites')),
           Card(
@@ -163,6 +186,57 @@ class AzkarCategoriesList extends StatelessWidget {
         const SizedBox(height: 12),
         Text(s.t('azkar_sources'), style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.center),
       ],
+    );
+  }
+}
+
+/// Violet "Read now" card: the morning or evening set that is due now.
+class _ReadNowCard extends StatelessWidget {
+  const _ReadNowCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final s = state.s;
+    final urdu = state.settings.urdu;
+    final today = state.today;
+    final morning = state.activityState(state.itemById('evening_azkar') ?? defaultRoutine.firstWhere((e) => e.id == 'evening_azkar'), today) ==
+        ActivityState.upcoming;
+    final type = morning ? AzkarType.morning : AzkarType.evening;
+    final core = coreAzkarIndices(type).length;
+    final done = coreAzkarDone(type, (k) => state.azkarCount(today, k));
+    final ratio = core == 0 ? 0.0 : (done / core).clamp(0.0, 1.0).toDouble();
+    return Card3D(
+      key: const Key('azkar_read_now'),
+      gradient: const LinearGradient(
+        colors: [Color(0xFF8B74D6), Color(0xFF5B47A8), Color(0xFF3B2C78)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      tint: const Color(0xFF3B2C78),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AzkarDetailScreen(type: type))),
+      child: Row(children: [
+        ProgressRing(
+          value: ratio,
+          size: 70,
+          stroke: 7,
+          color: AppColors.goldLight,
+          trackColor: Colors.white24,
+          child: Icon(morning ? Icons.wb_sunny : Icons.nights_stay, color: Colors.white),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.t('read_now'), style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12, fontWeight: FontWeight.w700)),
+            Text(azkarTypeNames[type]![urdu ? 1 : 0],
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+            Text(ltr('$done / $core'), style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w700)),
+          ]),
+        ),
+        const Icon(Icons.play_circle_fill, color: AppColors.goldLight, size: 36),
+      ]),
     );
   }
 }

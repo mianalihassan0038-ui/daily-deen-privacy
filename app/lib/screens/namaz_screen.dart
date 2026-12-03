@@ -9,9 +9,9 @@ import '../services/prayer_times.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
 import '../widgets/date_switcher.dart';
-import '../widgets/islamic_art.dart';
-import 'home_screen.dart' show prayerVisual, showPrayerStatusSheet, statusColor, statusLabel;
-import 'navigation.dart' show trySetPrayer;
+import 'home_screen.dart' show prayerOrb, prayerVisual, showPrayerStatusSheet, statusColor, statusLabel;
+import 'navigation.dart' show trySetPrayer, tryToggle;
+import 'qibla_screen.dart';
 import 'settings_screen.dart' show PrayerSettingsScreen, editPrayerTime;
 
 class NamazScreen extends StatefulWidget {
@@ -105,43 +105,20 @@ class _TodayTab extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         // ---------- hero ----------
-        if (isToday)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: IslamicHeaderBackground(
-              borderRadius: BorderRadius.circular(24),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 40),
-                child: Column(children: [
-                  Text(s.t(next.key.name),
-                      style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
-                  Text(formatTime(next.value, urdu: urdu),
-                      style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                    decoration: BoxDecoration(color: AppColors.goldLight, borderRadius: BorderRadius.circular(20)),
-                    child: Text(
-                      '${s.t('upcoming')} • ${s.t('in')} ${formatDuration(next.value.difference(now.toUtc()).isNegative ? Duration.zero : next.value.difference(now.toUtc())).substring(0, 5)}',
-                      style: const TextStyle(color: AppColors.emerald, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(state.settings.locationName, style: const TextStyle(color: Colors.white70)),
-                ]),
-              ),
-            ),
-          ),
+        if (isToday) _PrayerHero(now: now),
         const SizedBox(height: 12),
         DateSwitcher(date: date, onChanged: onDate),
         SectionTitle(s.t('all_prayers')),
-        Card(
-          child: Column(children: [
+        DecoratedBox(
+          decoration: card3d(context, radius: 24),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(children: [
             for (final p in PrayerName.values)
               if (p == PrayerName.sunrise)
                 ListTile(
                   dense: true,
-                  leading: IconBadge(prayerVisual('sunrise').$1, color: prayerVisual('sunrise').$2, size: 32),
+                  leading: Orb(icon: prayerVisual('sunrise').$1, colors: prayerOrb('sunrise'), size: 36, radius: 12),
                   title: Text(s.t('sunrise')),
                   trailing: Text(formatTime(times[p], urdu: urdu), style: theme.textTheme.bodySmall),
                 )
@@ -154,12 +131,17 @@ class _TodayTab extends StatelessWidget {
               onChanged: state.witrDone(date) || state.canComplete(state.itemById('witr') ?? defaultRoutine.firstWhere((e) => e.id == 'witr'), date)
                   ? (_) => state.toggleSunnah(date, 'witr')
                   : null,
-              secondary: const IconBadge(Icons.nights_stay, color: Color(0xFF5B4BB7), size: 32),
+              secondary: const Orb(icon: Icons.nights_stay, colors: Jewel.violet, size: 36, radius: 12),
               title: Text(s.t('witr')),
               subtitle: Text(s.t('witr_hint')),
             ),
           ]),
+          ),
         ),
+        SectionTitle('${s.t('nawafil')} • ${s.t('optional')}'),
+        _NawafilRow(date: date),
+        const SizedBox(height: 12),
+        _QiblaCard(),
         const SizedBox(height: 6),
         Text(s.t('prayer_tap_hint'), style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
         SectionTitle(s.t('prayer_stats')),
@@ -240,7 +222,7 @@ class _PrayerRow extends StatelessWidget {
     final status = state.effectivePrayerStatus(date, prayerKey, now: now);
     final autoMissed = stored == PrayerStatus.none && status == PrayerStatus.missed;
     final started = state.canRecordPrayer(date, prayerKey, now: now);
-    final (icon, color) = prayerVisual(prayerKey);
+    final (icon, _) = prayerVisual(prayerKey);
     final sunnah = rec.sunnah.contains(prayerKey);
 
     final label = status != PrayerStatus.none
@@ -252,7 +234,7 @@ class _PrayerRow extends StatelessWidget {
       key: Key('prayer_$prayerKey'),
       shape: const Border(),
       collapsedShape: const Border(),
-      leading: IconBadge(icon, color: color, size: 32),
+      leading: Orb(icon: icon, colors: prayerOrb(prayerKey), size: 40, radius: 14),
       title: Row(children: [
         Expanded(child: Text(s.t(prayerKey), style: const TextStyle(fontWeight: FontWeight.w700))),
         if (state.hasFixedTime(prayerKey)) const Icon(Icons.push_pin, size: 14, color: AppColors.gold),
@@ -562,6 +544,181 @@ class _Legend extends StatelessWidget {
             Text(statusLabel(s, st), style: const TextStyle(fontSize: 12)),
           ]),
       ],
+    );
+  }
+}
+
+
+/// Green hero: the prayer whose time is running now (with one-tap
+/// Jamaat / alone), or the next prayer and the time until it.
+class _PrayerHero extends StatelessWidget {
+  final DateTime now;
+  const _PrayerHero({required this.now});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final s = state.s;
+    final urdu = state.settings.urdu;
+    final today = state.today;
+    String? found;
+    var endsAt = now;
+    for (final p in AppState.farzPrayers) {
+      final item = state.itemById(p.name) ?? defaultRoutine.firstWhere((e) => e.id == p.name);
+      final w = state.windowOf(item, today);
+      if (!now.isBefore(w.start) && now.isBefore(w.end)) {
+        found = p.name;
+        endsAt = w.end;
+      }
+    }
+    final current = found;
+    final ends = endsAt;
+    final next = state.nextPrayer(now);
+    final recorded = current != null && state.day(today).prayer(current) != PrayerStatus.none;
+    final left = (current != null ? ends : next.value).difference(now);
+    final leftText = formatDuration(left.isNegative ? Duration.zero : left);
+    final white70 = Colors.white.withValues(alpha: 0.85);
+
+    Widget btn(Key key, String label, IconData icon, PrayerStatus st, bool primary) => Expanded(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: primary ? const LinearGradient(colors: [AppColors.goldLight, AppColors.gold]) : null,
+              color: primary ? null : Colors.white.withValues(alpha: 0.16),
+              border: primary ? null : Border.all(color: Colors.white.withValues(alpha: 0.4)),
+              boxShadow: primary ? raisedShadow(const Color(0xFF6B4A00)) : null,
+            ),
+            child: TextButton.icon(
+              key: key,
+              style: TextButton.styleFrom(
+                foregroundColor: primary ? AppColors.emerald : Colors.white,
+                minimumSize: const Size.fromHeight(46),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              onPressed: current == null ? null : () => trySetPrayer(context, state, today, current, st),
+              icon: Icon(icon, size: 18),
+              label: FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800))),
+            ),
+          ),
+        );
+
+    return Card3D(
+      key: const Key('namaz_hero'),
+      gradient: jewelGreen,
+      tint: const Color(0xFF064E36),
+      padding: const EdgeInsets.all(18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Orb(icon: prayerVisual(current ?? next.key.name).$1, colors: Jewel.gold, size: 50, radius: 17),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(current != null ? s.t('current_prayer') : s.t('next_prayer_title'),
+                  style: TextStyle(color: white70, fontWeight: FontWeight.w700, fontSize: 13)),
+              Text(s.t(current ?? next.key.name),
+                  style: urdu
+                      ? const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)
+                      : displayStyle(size: 28, color: Colors.white)),
+            ]),
+          ),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(current != null ? s.t('time_left') : s.t('starts_in'), style: TextStyle(color: white70, fontSize: 12)),
+            Text(ltr(leftText.length >= 5 ? leftText.substring(0, 5) : leftText),
+                key: const Key('namaz_hero_left'),
+                style: const TextStyle(color: AppColors.goldLight, fontSize: 22, fontWeight: FontWeight.w800)),
+          ]),
+        ]),
+        const SizedBox(height: 4),
+        Text(
+          '${formatTime(current != null ? ends : next.value, urdu: urdu)} • ${state.settings.locationName}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: white70, fontSize: 12),
+        ),
+        if (current != null && !recorded) ...[
+          const SizedBox(height: 14),
+          Row(children: [
+            btn(const Key('hero_jamaat'), s.t('with_jamaat'), Icons.groups, PrayerStatus.jamaat, true),
+            const SizedBox(width: 10),
+            btn(const Key('hero_alone'), s.t('prayed_alone'), Icons.person, PrayerStatus.alone, false),
+          ]),
+        ] else if (current != null) ...[
+          const SizedBox(height: 12),
+          Row(children: [
+            const Icon(Icons.check_circle, color: AppColors.goldLight, size: 18),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(statusLabel(s, state.day(today).prayer(current)),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            ),
+          ]),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Optional nawafil: Ishraq, Awabeen, Tahajjud.
+class _NawafilRow extends StatelessWidget {
+  final DateTime date;
+  const _NawafilRow({required this.date});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final urdu = state.settings.urdu;
+    final s = state.s;
+    const ids = [('ishraq', Icons.wb_twilight, Jewel.gold), ('awabeen', Icons.wb_twilight, Jewel.rose), ('tahajjud', Icons.bedtime, Jewel.violet)];
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (var i = 0; i < ids.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(child: Builder(builder: (context) {
+            final (id, icon, colors) = ids[i];
+            final item = state.itemById(id) ?? defaultRoutine.firstWhere((e) => e.id == id);
+            final done = state.isDone(date, item);
+            return Card3D(
+              key: Key('nafl_$id'),
+              radius: 20,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+              onTap: () => tryToggle(context, state, date, item),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Orb(icon: done ? Icons.check : icon, colors: done ? Jewel.green : colors, size: 40, radius: 14),
+                const SizedBox(height: 8),
+                Text(item.name(urdu).replaceAll(RegExp(r'\s*(Namaz|Nawafil)$'), ''),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                Text(done ? s.t('completed') : s.t('optional'),
+                    style: TextStyle(fontSize: 11, color: done ? AppColors.onTime : Theme.of(context).colorScheme.outline)),
+              ]),
+            );
+          })),
+        ],
+      ]),
+    );
+  }
+}
+
+class _QiblaCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context).s;
+    return Card3D(
+      key: const Key('namaz_qibla'),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QiblaScreen())),
+      child: Row(children: [
+        const Orb(icon: Icons.explore, colors: Jewel.green, size: 46, radius: 16),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.t('qibla'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(s.t('qibla_direction'), style: Theme.of(context).textTheme.bodySmall),
+          ]),
+        ),
+        Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.outline),
+      ]),
     );
   }
 }

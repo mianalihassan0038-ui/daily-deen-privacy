@@ -2,36 +2,113 @@ import 'package:flutter/material.dart';
 
 /// Daily Deen brand colours.
 class AppColors {
-  static const emerald = Color(0xFF0B4D35);
-  static const emeraldMid = Color(0xFF13704C);
-  static const emeraldLight = Color(0xFF1E8F62);
-  static const gold = Color(0xFFC9A44C);
-  static const goldLight = Color(0xFFF1D98C);
-  // "Sahifa" paper & ink (manuscript look), keeping the green/gold identity.
-  static const cream = Color(0xFFF5EEE2); // paper
-  static const creamDark = Color(0xFFEADFC8); // deep paper
-  static const paperCard = Color(0xFFFBF7EF);
-  static const hairline = Color(0xFFDDD1BC);
-  static const ink = Color(0xFF251A20); // plum-black text
-  static const mutedInk = Color(0xFF6E5F66);
-  static const rubric = Color(0xFFB23A2E); // manuscript red, used sparingly (Jumma, headings)
-  // Night manuscript (dark mode).
-  static const darkBg = Color(0xFF17111A);
-  static const darkSurface = Color(0xFF221A24);
-  static const darkSurfaceHigh = Color(0xFF2D2330);
-  static const nightInk = Color(0xFFF0E7D8);
+  // "Jewel Emerald": deep jewel green + real gold on ivory.
+  static const emerald = Color(0xFF064E36);
+  static const emeraldMid = Color(0xFF0E7A55);
+  static const emeraldLight = Color(0xFF12A070);
+  static const gold = Color(0xFFE0B44C);
+  static const goldLight = Color(0xFFF3D27E);
+  static const cream = Color(0xFFFAF6EE); // ivory background
+  static const creamDark = Color(0xFFEFE9DD);
+  static const paperCard = Color(0xFFFFFFFF);
+  static const hairline = Color(0xFFE6DECF);
+  static const ink = Color(0xFF1F2A24);
+  static const mutedInk = Color(0xFF5E6B63);
+  static const rubric = Color(0xFFB23A2E); // used sparingly (Jumma)
+  // Night: midnight teal.
+  static const darkBg = Color(0xFF0B1820);
+  static const darkSurface = Color(0xFF13232D);
+  static const darkSurfaceHigh = Color(0xFF1B2F3A);
+  static const nightInk = Color(0xFFEAF1EC);
 
-  static const onTime = Color(0xFF1E8F62);
-  static const jamaat = Color(0xFF0B6E4F);
+  static const onTime = Color(0xFF12A070);
+  static const jamaat = Color(0xFF0E7A55);
   static const delayed = Color(0xFFE09A2D);
   static const missed = Color(0xFFD9534F);
   static const pending = Color(0xFFE5A23C);
 
   static const headerGradient = LinearGradient(
-    colors: [Color(0xFF0E5A3E), emerald],
+    colors: [emeraldMid, emerald],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
+
+  /// Raised "3D" jewel gradient for buttons, icon orbs and hero cards.
+  static const jewel = LinearGradient(
+    colors: [emeraldLight, emerald],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+}
+
+/// Soft layered shadow that lifts a card off the page (the 3D look).
+List<BoxShadow> raisedShadow(Color tint, {double strength = 1}) => [
+      BoxShadow(color: tint.withValues(alpha: 0.16 * strength), blurRadius: 26, offset: const Offset(0, 14)),
+      BoxShadow(color: tint.withValues(alpha: 0.08 * strength), blurRadius: 6, offset: const Offset(0, 3)),
+    ];
+
+/// A raised, rounded card surface with a light top edge.
+BoxDecoration card3d(BuildContext context, {Gradient? gradient, Color? tint, double radius = 24}) {
+  final light = Theme.of(context).brightness == Brightness.light;
+  return BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    gradient: gradient ??
+        (light
+            ? const LinearGradient(colors: [Colors.white, Color(0xFFF7F2E9)], begin: Alignment.topCenter, end: Alignment.bottomCenter)
+            : const LinearGradient(colors: [AppColors.darkSurfaceHigh, AppColors.darkSurface], begin: Alignment.topCenter, end: Alignment.bottomCenter)),
+    border: Border.all(color: light ? Colors.white.withValues(alpha: 0.9) : Colors.white10),
+    boxShadow: raisedShadow(tint ?? (light ? const Color(0xFF2A1E10) : Colors.black), strength: light ? 1 : 1.6),
+  );
+}
+
+/// A glossy 3D icon "orb": gradient, inner highlight and drop shadow.
+class Orb extends StatelessWidget {
+  final IconData icon;
+  final List<Color> colors;
+  final double size;
+  final double radius;
+  final Widget? child;
+  const Orb({super.key, required this.icon, required this.colors, this.size = 48, this.radius = 16, this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+        boxShadow: [BoxShadow(color: colors.last.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 7))],
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          colors: [Colors.white.withValues(alpha: 0.28), Colors.white.withValues(alpha: 0)],
+          begin: Alignment.topCenter,
+          end: Alignment.center,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: child ?? Icon(icon, color: Colors.white, size: size * 0.5),
+    );
+  }
+}
+
+/// Palettes for orbs / tiles.
+class Jewel {
+  static const green = [Color(0xFF12A070), Color(0xFF064E36)];
+  static const gold = [Color(0xFFF5B342), Color(0xFFC07A12)];
+  static const violet = [Color(0xFF8B74D6), Color(0xFF4B3A8C)];
+  static const blue = [Color(0xFF4A72A8), Color(0xFF1C355A)];
+  static const rose = [Color(0xFFE8707E), Color(0xFFA33450)];
+  static const sky = [Color(0xFF7EA6E0), Color(0xFF3A5E9C)];
+  static const orange = [Color(0xFFF59A55), Color(0xFFC2581E)];
+  // Matching soft tile backgrounds.
+  static const greenBg = [Color(0xFFEEF8F2), Color(0xFFCFE8DA)];
+  static const goldBg = [Color(0xFFFFF5DF), Color(0xFFF8DCA3)];
+  static const violetBg = [Color(0xFFF4F0FB), Color(0xFFDACFF1)];
+  static const blueBg = [Color(0xFFEDF2FA), Color(0xFFC9D7EC)];
+  static const roseBg = [Color(0xFFFCEFF1), Color(0xFFF2CDD4)];
 }
 
 const String arabicFont = 'NotoNaskhArabic';
@@ -124,9 +201,9 @@ ThemeData buildTheme(Brightness brightness, {bool urdu = false}) {
     tertiary: AppColors.gold,
     surface: light ? AppColors.paperCard : AppColors.darkSurface,
     onSurface: light ? AppColors.ink : AppColors.nightInk,
-    onSurfaceVariant: light ? AppColors.mutedInk : const Color(0xFFB9A6AE),
-    outline: light ? AppColors.mutedInk : const Color(0xFFB9A6AE),
-    outlineVariant: light ? AppColors.hairline : const Color(0xFF453543),
+    onSurfaceVariant: light ? AppColors.mutedInk : const Color(0xFFA9BCB3),
+    outline: light ? AppColors.mutedInk : const Color(0xFFA9BCB3),
+    outlineVariant: light ? AppColors.hairline : const Color(0xFF2A4250),
     surfaceContainerHighest: light ? AppColors.creamDark : AppColors.darkSurfaceHigh,
   );
   final base = ThemeData(
@@ -160,11 +237,14 @@ ThemeData buildTheme(Brightness brightness, {bool urdu = false}) {
       labelMedium: lh(tt.labelMedium, 1.9),
       labelSmall: lh(tt.labelSmall, 1.9),
     ),
+    // Raised cards: soft long shadow + white edge (3D look).
     cardTheme: CardThemeData(
-      elevation: 0,
+      elevation: 6,
+      shadowColor: light ? const Color(0x552A1E10) : Colors.black,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: light ? AppColors.hairline : const Color(0xFF3A2E3A)),
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: light ? Colors.white : const Color(0xFF24394A)),
       ),
       color: light ? AppColors.paperCard : AppColors.darkSurface,
       margin: EdgeInsets.zero,
@@ -176,15 +256,20 @@ ThemeData buildTheme(Brightness brightness, {bool urdu = false}) {
       elevation: 0,
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: light ? AppColors.paperCard : AppColors.darkSurface,
-      indicatorColor: (light ? AppColors.emerald : const Color(0xFF5FD39A)).withValues(alpha: 0.14),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      indicatorColor: light ? AppColors.emeraldMid : const Color(0xFF2E9E73),
+      iconTheme: WidgetStateProperty.resolveWith((st) => IconThemeData(
+          color: st.contains(WidgetState.selected) ? Colors.white : (light ? AppColors.mutedInk : Colors.white70))),
       labelTextStyle: WidgetStatePropertyAll(
         TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: light ? AppColors.emerald : Colors.white70),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        elevation: 4,
+        shadowColor: AppColors.emerald.withValues(alpha: 0.5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       ),
     ),
@@ -201,7 +286,7 @@ ThemeData buildTheme(Brightness brightness, {bool urdu = false}) {
       fillColor: light ? AppColors.paperCard : AppColors.darkSurfaceHigh,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
     ),
-    dividerTheme: DividerThemeData(color: light ? AppColors.hairline : const Color(0xFF3A2E3A), space: 1),
+    dividerTheme: DividerThemeData(color: light ? AppColors.hairline : const Color(0xFF24394A), space: 1),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
     }),

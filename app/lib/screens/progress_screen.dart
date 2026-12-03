@@ -9,6 +9,8 @@ import '../widgets/common.dart';
 import 'home_screen.dart' show statusColor, statusLabel;
 import 'muhasaba_screen.dart';
 import 'navigation.dart' show tryToggle;
+import 'report_screen.dart';
+import '../services/schedule.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
@@ -69,6 +71,32 @@ class _ProgressScreenState extends State<ProgressScreen> {
             key: const Key('reports_list'),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
+              _TodayOverview(done: todayDone, total: todayTotal),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: _StreakCard(
+                    key: const Key('streak_current'),
+                    icon: Icons.local_fire_department,
+                    colors: Jewel.orange,
+                    value: state.currentStreak(),
+                    label: s.t('current_streak'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _StreakCard(
+                    key: const Key('streak_best'),
+                    icon: Icons.emoji_events,
+                    colors: Jewel.gold,
+                    value: state.bestStreak(),
+                    label: s.t('best_streak'),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 12),
+              const _ChillaProgressCard(),
+              SectionTitle('${s.t('reports')} • $periodLabel'),
               // ---------- score tiles ----------
               Row(children: [
                 _ScoreTile(key: const Key('tile_daily'), delta: _range == 0 ? null : pct(rep.overall) - pct(prev.overall), icon: Icons.stars, color: AppColors.onTime,
@@ -671,5 +699,156 @@ class TrendText extends StatelessWidget {
       Icon(up ? Icons.arrow_upward : Icons.arrow_downward, size: size + 2, color: c),
       Text(ltr('${up ? '+' : ''}$delta%'), style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: c)),
     ]);
+  }
+}
+
+/// Today's score ring with done / remaining / missed.
+class _TodayOverview extends StatelessWidget {
+  final int done, total;
+  const _TodayOverview({required this.done, required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final s = state.s;
+    final missed = state.scheduleFor(state.today).where((e) => e.state == ActivityState.missed).length;
+    final remaining = (total - done - missed).clamp(0, 1000).toInt();
+    final ratio = total == 0 ? 0.0 : (done / total).clamp(0.0, 1.0).toDouble();
+    Widget stat(String v, String label, Color c) => Expanded(
+          child: Column(children: [
+            Text(ltr(v), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c)),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+          ]),
+        );
+    return Card3D(
+      key: const Key('today_score'),
+      child: Row(children: [
+        ProgressRing(
+          value: ratio,
+          size: 92,
+          stroke: 10,
+          color: AppColors.emeraldLight,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(ltr('${(ratio * 100).round()}%'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            Text(s.t('today'), style: const TextStyle(fontSize: 11)),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.t('today_score'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const SizedBox(height: 10),
+            Row(children: [
+              stat('$done', s.t('done'), AppColors.onTime),
+              stat('$remaining', s.t('remaining'), AppColors.gold),
+              stat('$missed', s.t('missed'), AppColors.missed),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _StreakCard extends StatelessWidget {
+  final IconData icon;
+  final List<Color> colors;
+  final int value;
+  final String label;
+  const _StreakCard({super.key, required this.icon, required this.colors, required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context).s;
+    return Card3D(
+      padding: const EdgeInsets.all(14),
+      child: Row(children: [
+        Orb(icon: icon, colors: colors, size: 44, radius: 15),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(ltr('$value ${s.t('days')}'), maxLines: 1, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// My Chilla summary: 40 cells and a button to today's chilla.
+class _ChillaProgressCard extends StatelessWidget {
+  const _ChillaProgressCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final s = state.s;
+    final sum = chillaSummary(state);
+    final cur = state.chillaOn(state.today);
+    void open() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReportScreen()));
+    return Card3D(
+      key: const Key('progress_chilla'),
+      gradient: jewelGreen,
+      tint: const Color(0xFF064E36),
+      onTap: open,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Orb(icon: Icons.grid_view_rounded, colors: Jewel.gold, size: 42, radius: 14),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s.t('my_daily_plan'),
+                  style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w800, fontSize: 17)),
+              Text(
+                cur == null ? s.t('daily_plan_sub') : ltr('${s.t('day')} ${cur.$2} / 40'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white),
+              ),
+            ]),
+          ),
+        ]),
+        if (sum != null) ...[
+          const SizedBox(height: 12),
+          LayoutBuilder(builder: (context, box) {
+            const gap = 4.0;
+            final cell = ((box.maxWidth - gap * 9) / 10).floorToDouble();
+            return Wrap(spacing: gap, runSpacing: gap, children: [
+              for (final d in sum.days)
+                Container(
+                  width: cell,
+                  height: cell * 0.62,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(5),
+                    color: switch (d.state) {
+                      ChillaDayState.completed => AppColors.goldLight,
+                      ChillaDayState.partial => AppColors.gold.withValues(alpha: 0.55),
+                      ChillaDayState.missed => const Color(0xFFE8707E).withValues(alpha: 0.7),
+                      ChillaDayState.today => Colors.white,
+                      ChillaDayState.upcoming => Colors.white.withValues(alpha: 0.14),
+                    },
+                  ),
+                ),
+            ]);
+          }),
+        ],
+        const SizedBox(height: 12),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: const LinearGradient(colors: [AppColors.goldLight, AppColors.gold]),
+            boxShadow: raisedShadow(const Color(0xFF6B4A00)),
+          ),
+          child: TextButton(
+            key: const Key('progress_open_chilla'),
+            style: TextButton.styleFrom(foregroundColor: AppColors.emerald, minimumSize: const Size.fromHeight(44)),
+            onPressed: open,
+            child: Text(cur == null ? s.t('start_chilla') : s.t('open_today_chilla'),
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ),
+      ]),
+    );
   }
 }

@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../app_state.dart';
 import '../core/theme.dart';
+import 'sky.dart';
 
 /// Repeating eight-point star (khatam) pattern, drawn very faintly behind headers.
 class GeometricPatternPainter extends CustomPainter {
@@ -181,23 +183,19 @@ class IslamicHeaderBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Every header shows the sky of the current time of day: sunrise,
+    // midday, sunset or a starry night.
+    final phase = skyPhaseFor(AppScope.maybeOf(context));
     return ClipRRect(
       borderRadius: borderRadius,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(gradient: AppColors.headerGradient),
-        child: Stack(
-          children: [
-            const Positioned.fill(child: CustomPaint(painter: GeometricPatternPainter())),
-            if (skyline)
-              const Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 70,
-                child: CustomPaint(painter: MosqueSkylinePainter()),
-              ),
-            child,
-          ],
+      child: CustomPaint(
+        painter: SkyPainter(phase, skyline: skyline),
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(shadows: [Shadow(color: Color(0x55000000), blurRadius: 8)]),
+          child: IconTheme.merge(
+            data: const IconThemeData(shadows: [Shadow(color: Color(0x44000000), blurRadius: 6)]),
+            child: child,
+          ),
         ),
       ),
     );

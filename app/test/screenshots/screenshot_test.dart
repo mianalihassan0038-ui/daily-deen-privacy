@@ -313,4 +313,54 @@ void main() {
     await tester.pumpAndSettle();
     await shot(tester, '33_daily_plan_tilawat_urdu');
   });
+  // v3.9 design: every sky phase, and each tab scrolled to the end, in
+  // English (normal phone) and Urdu (small phone, big font).
+  testWidgets('design phases and scrolled tabs', (tester) async {
+    for (final urdu in [false, true]) {
+      final state = await setup(tester, urdu: urdu);
+      state.startChilla(state.today.subtract(const Duration(days: 11)));
+      final tag = urdu ? '_ur' : '';
+      if (urdu) {
+        tester.view.physicalSize = const Size(720, 1520);
+        tester.view.devicePixelRatio = 2.0;
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      }
+      await tester.pumpWidget(DailyDeenApp(state: state, showSplash: false));
+      await tab(tester, Tabs.home);
+      final t = state.prayerTimes(state.today);
+      for (final (name, at) in [
+        ('sunrise', t[PrayerName.fajr].toLocal().add(const Duration(minutes: 50))),
+        ('noon', t[PrayerName.dhuhr].toLocal().add(const Duration(minutes: 30))),
+        ('night', t[PrayerName.isha].toLocal().add(const Duration(minutes: 40))),
+      ]) {
+        clock = () => at;
+        state.saveSettings();
+        await tester.pump();
+        await shot(tester, '40_sky_$name$tag');
+      }
+      final asr = t[PrayerName.asr].toLocal().add(const Duration(minutes: 20));
+      clock = () => asr;
+      state.saveSettings();
+      await tester.pump();
+      for (final (i, name) in [(Tabs.home, 'home'), (Tabs.namaz, 'namaz'), (Tabs.quran, 'quran'), (Tabs.progress, 'progress')]) {
+        await tab(tester, i);
+        final list = find.byType(Scrollable);
+        await tester.drag(list.first, const Offset(0, -700));
+        await tester.pumpAndSettle();
+        await shot(tester, '41_${name}_mid$tag');
+        await tester.drag(list.first, const Offset(0, -3000));
+        await tester.pumpAndSettle();
+        await shot(tester, '42_${name}_end$tag');
+        await tester.drag(list.first, const Offset(0, 5000));
+        await tester.pumpAndSettle();
+      }
+      await tab(tester, Tabs.home);
+      if (find.byKey(const Key('more_open')).evaluate().isNotEmpty) {
+        await tester.tap(find.byKey(const Key('more_open')));
+        await tester.pumpAndSettle();
+      }
+      await shot(tester, '43_home_more_open$tag');
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+    }
+  });
 }
