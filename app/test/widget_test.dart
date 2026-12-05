@@ -886,6 +886,7 @@ void main() {
 
   testWidgets('Duas of the prophets: cards, background and Quran context', (tester) async {
     await pumpApp(tester);
+    azkarSubTab.value = 0;
     await openTab(tester, 'Azkar');
     await tester.dragUntilVisible(
         find.byKey(const Key('azkar_cat_anbiya')), find.byKey(const Key('azkar_list')), const Offset(0, -200));
