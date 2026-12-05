@@ -119,6 +119,7 @@ class AzkarCategoriesList extends StatelessWidget {
     final uniqueFavs = favs.where((z) => seen.add(z.id)).toList();
 
     return ListView(
+      key: const Key('azkar_list'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         const _ReadNowCard(),

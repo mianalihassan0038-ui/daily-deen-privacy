@@ -888,7 +888,7 @@ void main() {
     await pumpApp(tester);
     await openTab(tester, 'Azkar');
     await tester.dragUntilVisible(
-        find.byKey(const Key('azkar_cat_anbiya')), find.byType(Scrollable).first, const Offset(0, -200));
+        find.byKey(const Key('azkar_cat_anbiya')), find.byKey(const Key('azkar_list')), const Offset(0, -200));
     await tester.tap(find.byKey(const Key('azkar_cat_anbiya')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('anbiya_note')), findsOneWidget);
