@@ -890,6 +890,8 @@ void main() {
     await openTab(tester, 'Azkar');
     await tester.dragUntilVisible(
         find.byKey(const Key('azkar_cat_anbiya')), find.byKey(const Key('azkar_list')), const Offset(0, -200));
+    await tester.ensureVisible(find.byKey(const Key('azkar_cat_anbiya')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('azkar_cat_anbiya')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('anbiya_note')), findsOneWidget);
