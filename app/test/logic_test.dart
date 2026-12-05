@@ -391,6 +391,30 @@ void main() {
       expect(en, contains('Surah Al-Waqiah  ❌'));
     });
 
+    test('optional ibadat join the report only when done', () {
+      final today = state.today;
+      state.startChilla(today);
+      var en = buildDailyReport(state, today, urdu: false);
+      expect(en, isNot(contains('Extra Ibadat')));
+      expect(reportExtras(state, today, urdu: false), isEmpty);
+      state.setDone(today, 'tahajjud', true, now: lateIn(today));
+      state.setDone(today, 'awabeen', true, now: lateIn(today));
+      state.toggleSunnah(today, 'witr', now: lateIn(today));
+      state.addPages(today, 8);
+      en = buildDailyReport(state, today, urdu: false);
+      expect(en, contains('*Extra Ibadat*'));
+      expect(en, contains('- Tahajjud  ✅'));
+      expect(en, contains('- Witr  ✅'));
+      expect(en, contains('- Quran tilawat : 8 pages  ✅'));
+      // Not done: not listed at all (no empty line for them).
+      expect(en, isNot(contains('Ishraq')));
+      expect(en, isNot(contains('Chasht')));
+      final ur = buildDailyReport(state, today, urdu: true);
+      expect(ur, contains('*اضافی عبادات*'));
+      expect(ur, contains('8 صفحات'));
+      expect(reportExtras(state, today, urdu: false).map((e) => e.id), ['tahajjud', 'awabeen', 'witr', 'quran']);
+    });
+
     test('muhasaba fields are stored per day', () {
       state.setMuhasaba(state.today, 'goals', 'Pray Fajr in masjid');
       expect(state.day(state.today).muhasaba['goals'], 'Pray Fajr in masjid');

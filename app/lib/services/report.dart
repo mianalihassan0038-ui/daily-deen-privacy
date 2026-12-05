@@ -36,6 +36,35 @@ String reportMark(AppState state, DateTime date, RoutineItem item) {
   return '❌';
 }
 
+/// Optional ibadat that only appear in the chilla and the daily report once
+/// they are done (nothing is shown for the ones left out).
+const reportNawafil = ['tahajjud', 'ishraq', 'chasht', 'awabeen'];
+
+/// One optional ibadat the user completed on a day.
+class ReportExtra {
+  final String id;
+  final String label;
+  final String? detail;
+  const ReportExtra(this.id, this.label, [this.detail]);
+}
+
+/// Done optional items of [date]: Tahajjud, Ishraq, Chasht, Awabeen, Witr
+/// and the day's Quran tilawat (pages read).
+List<ReportExtra> reportExtras(AppState state, DateTime date, {required bool urdu}) {
+  final out = <ReportExtra>[];
+  for (final id in reportNawafil) {
+    final it = state.itemById(id) ?? defaultRoutine.where((e) => e.id == id).firstOrNull;
+    if (it != null && state.isDone(date, it)) out.add(ReportExtra(id, reportItemName(it, urdu)));
+    if (id == 'awabeen' && state.witrDone(date)) out.add(ReportExtra('witr', urdu ? 'وتر' : 'Witr'));
+  }
+  final pages = state.day(date).quranPages;
+  if (pages > 0) {
+    out.add(ReportExtra('quran', urdu ? 'قرآن تلاوت' : 'Quran tilawat',
+        urdu ? '$pages ${pages == 1 ? 'صفحہ' : 'صفحات'}' : '$pages ${pages == 1 ? 'page' : 'pages'}'));
+  }
+  return out;
+}
+
 String _two(int n) => n.toString().padLeft(2, '0');
 
 /// WhatsApp-ready daily report in the chilla format.
@@ -69,6 +98,15 @@ String buildDailyReport(AppState state, DateTime date, {required bool urdu}) {
   section(urdu ? '*تلاوت*' : '*Tilawat*', reportTilawatOn(date));
   section(urdu ? '*تسبیحات:* صبح' : '*Tasbeehat:* Morning', reportMorning, bullets: true);
   section(urdu ? '*تسبیحات:* شام' : '*Tasbeehat:* Evening', reportEvening, bullets: true);
+  // Optional ibadat: listed only when done, so nothing is left blank.
+  final extras = reportExtras(state, date, urdu: urdu);
+  if (extras.isNotEmpty) {
+    b.writeln();
+    b.writeln(urdu ? '*اضافی عبادات*' : '*Extra Ibadat*');
+    for (final e in extras) {
+      b.writeln('- ${e.label}${e.detail != null ? ' : ${e.detail}' : ''}  ✅');
+    }
+  }
   return b.toString().trimRight();
 }
 

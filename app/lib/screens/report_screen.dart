@@ -311,6 +311,11 @@ class _ReportScreenState extends State<ReportScreen> {
                     ]),
                   );
                 }),
+                // ---------- extra (optional) ibadat, only when done ----------
+                if (reportExtras(state, date, urdu: urdu).isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  _ExtrasCard(extras: reportExtras(state, date, urdu: urdu)),
+                ],
                 const SizedBox(height: 18),
                 // ---------- share ----------
                 ExpansionTile(
@@ -756,6 +761,64 @@ class _AzkarRow extends StatelessWidget {
           ),
           const Icon(Icons.chevron_right, size: 18),
         ]),
+      ),
+    );
+  }
+}
+
+
+/// Optional ibadat the user did today: shown as gold chips, only those done.
+class _ExtrasCard extends StatelessWidget {
+  final List<ReportExtra> extras;
+  const _ExtrasCard({required this.extras});
+
+  static IconData _icon(String id) => switch (id) {
+        'tahajjud' => Icons.bedtime,
+        'ishraq' || 'chasht' => Icons.wb_twilight,
+        'awabeen' => Icons.nights_stay,
+        'witr' => Icons.dark_mode,
+        _ => Icons.menu_book,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context).s;
+    return KeyedSubtree(
+      key: const Key('chilla_extras'),
+      child: _RibbonCard(
+        title: s.t('extra_ibadat'),
+        icon: Icons.auto_awesome,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final e in extras)
+                Container(
+                  key: Key('extra_${e.id}'),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: const LinearGradient(colors: Jewel.goldBg),
+                    border: Border.all(color: AppColors.gold.withValues(alpha: 0.6)),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(_icon(e.id), size: 18, color: const Color(0xFF8A6414)),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        e.detail == null ? e.label : '${e.label} · ${e.detail}',
+                        style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF5A4210)),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.check_circle, size: 18, color: AppColors.onTime),
+                  ]),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -866,4 +866,21 @@ void main() {
       expect(tester.takeException(), isNull, reason: 'tab $t');
     }
   });
+
+  testWidgets('My Chilla shows only the optional ibadat that were done', (tester) async {
+    final state = await pumpApp(tester, after: PrayerName.isha, minutes: 30);
+    state.startChilla(state.today);
+    await tester.pumpAndSettle();
+    await openPlan(tester);
+    expect(find.byKey(const Key('chilla_extras'), skipOffstage: false), findsNothing);
+    state.setDone(state.today, 'ishraq', true);
+    state.addPages(state.today, 3);
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+        find.byKey(const Key('chilla_extras')), find.byType(Scrollable).first, const Offset(0, -200));
+    expect(find.byKey(const Key('extra_ishraq')), findsOneWidget);
+    expect(find.byKey(const Key('extra_quran')), findsOneWidget);
+    expect(find.byKey(const Key('extra_tahajjud')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

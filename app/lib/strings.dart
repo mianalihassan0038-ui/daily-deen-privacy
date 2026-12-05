@@ -37,6 +37,7 @@ class S {
     'today_score': ['Today\'s score', 'آج کا اسکور'],
     'reports': ['Reports', 'رپورٹس'],
     'open_today_chilla': ['Open today\'s chilla', 'آج کا چلہ کھولیں'],
+    'extra_ibadat': ['Extra Ibadat (optional)', 'اضافی عبادات (اختیاری)'],
     'do_this_now': ['DO THIS NOW', 'ابھی یہ کریں'],
     'more_open': ['more open', 'مزید کھلے'],
     'phase_sunrise': ['Morning', 'صبح'],
