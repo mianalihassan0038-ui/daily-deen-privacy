@@ -33,6 +33,10 @@ const List<Dhikr> tasbeehList = [
     'تیسرا کلمہ',
     100,
   ),
+  // Quranic duas of the prophets that are commonly repeated as a wird.
+  Dhikr('kareema', 'لَآ إِلَٰهَ إِلَّآ أَنتَ سُبۡحَٰنَكَ إِنِّي كُنتُ مِنَ ٱلظَّـٰلِمِينَ', 'Ayat-e-Kareema (Yunus AS)', 'آیتِ کریمہ (حضرت یونسؑ)', 100),
+  Dhikr('rabbana_zalamna', 'رَبَّنَا ظَلَمۡنَآ أَنفُسَنَا وَإِن لَّمۡ تَغۡفِرۡ لَنَا وَتَرۡحَمۡنَا لَنَكُونَنَّ مِنَ ٱلۡخَٰسِرِينَ', 'Dua of Adam (AS) — forgiveness', 'دعائے آدمؑ — معافی', 33),
+  Dhikr('rabbi_faqir', 'رَبِّ إِنِّي لِمَآ أَنزَلۡتَ إِلَيَّ مِنۡ خَيۡرٖ فَقِيرٞ', 'Dua of Musa (AS) — rizq', 'دعائے موسیٰؑ — رزق', 33),
 ];
 
 /// Tasbeeh sessions: a dhikr key may carry a suffix so morning and evening
@@ -55,6 +59,10 @@ class Zikr {
   /// Extra (optional) masnoon azkar: shown in their own section and not
   /// required to complete the set.
   final bool extra;
+  /// Quranic duas: where the dua is in the Quran, to read it in context.
+  final int surah;
+  final int ayahFrom;
+  final int ayahTo;
   const Zikr({
     required this.id,
     required this.arabic,
@@ -66,10 +74,13 @@ class Zikr {
     this.titleEn = '',
     this.titleUr = '',
     this.extra = false,
+    this.surah = 0,
+    this.ayahFrom = 0,
+    this.ayahTo = 0,
   });
 }
 
-enum AzkarType { morning, evening, sleep, afterSalah, wakeUp, daily, protection, travel, salah, kalimas }
+enum AzkarType { morning, evening, sleep, afterSalah, wakeUp, daily, protection, travel, salah, kalimas, anbiya }
 
 const Map<AzkarType, List<String>> azkarTypeNames = {
   AzkarType.morning: ['Morning Azkar', 'صبح کے اذکار'],
@@ -82,6 +93,7 @@ const Map<AzkarType, List<String>> azkarTypeNames = {
   AzkarType.travel: ['Travel Duas', 'سفر کی دعائیں'],
   AzkarType.salah: ['Namaz Azkar', 'نماز کے اذکار'],
   AzkarType.kalimas: ['Six Kalimas', 'چھ کلمے'],
+  AzkarType.anbiya: ['Duas of the Prophets', 'انبیاء کی قرآنی دعائیں'],
 };
 
 const _ikhlas = Zikr(
@@ -1792,6 +1804,148 @@ const Map<AzkarType, List<Zikr>> azkar = {
     _z_kalima_4,
     _z_kalima_5,
     _z_kalima_6,
+  ],
+  AzkarType.anbiya: [
+    Zikr(
+      id: 'anbiya_adam',
+      titleEn: 'Forgiveness of sins — Dua of Hazrat Adam (AS)',
+      titleUr: 'گناہوں کی معافی — حضرت آدم علیہ السلام کی دعا',
+      arabic: 'رَبَّنَا ظَلَمۡنَآ أَنفُسَنَا وَإِن لَّمۡ تَغۡفِرۡ لَنَا وَتَرۡحَمۡنَا لَنَكُونَنَّ مِنَ ٱلۡخَٰسِرِينَ',
+      translit: 'Rabbana zalamna anfusana wa il-lam taghfir lana wa tarhamna lanakunanna minal-khasirin.',
+      en: 'Our Lord, we have wronged ourselves, and if You do not forgive us and have mercy upon us, we will surely be among the losers.',
+      ur: 'اے ہمارے رب! ہم نے اپنی جانوں پر ظلم کیا، اور اگر تو نے ہمیں معاف نہ کیا اور ہم پر رحم نہ کیا تو ہم ضرور نقصان اٹھانے والوں میں سے ہو جائیں گے۔',
+      count: 1,
+      reference: 'Al-A\'raf 7:23',
+      surah: 7,
+      ayahFrom: 23,
+      ayahTo: 23,
+    ),
+    Zikr(
+      id: 'anbiya_yunus',
+      titleEn: 'Worry and hardship — Dua of Hazrat Yunus (AS)',
+      titleUr: 'پریشانی اور مشکل — حضرت یونس علیہ السلام کی دعا',
+      arabic: 'لَآ إِلَٰهَ إِلَّآ أَنتَ سُبۡحَٰنَكَ إِنِّي كُنتُ مِنَ ٱلظَّـٰلِمِينَ',
+      translit: 'La ilaha illa Anta subhanaka inni kuntu minaz-zalimin.',
+      en: 'There is no god but You, glory be to You; indeed, I have been of the wrongdoers.',
+      ur: 'تیرے سوا کوئی معبود نہیں، تو پاک ہے، بے شک میں ہی قصور واروں میں سے تھا۔',
+      count: 1,
+      reference: 'Al-Anbiya 21:87',
+      surah: 21,
+      ayahFrom: 87,
+      ayahTo: 87,
+    ),
+    Zikr(
+      id: 'anbiya_musa_rizq',
+      titleEn: 'Provision and needs — Dua of Hazrat Musa (AS)',
+      titleUr: 'رزق اور ضرورت — حضرت موسیٰ علیہ السلام کی دعا',
+      arabic: 'رَبِّ إِنِّي لِمَآ أَنزَلۡتَ إِلَيَّ مِنۡ خَيۡرٖ فَقِيرٞ',
+      translit: 'Rabbi inni lima anzalta ilayya min khairin faqir.',
+      en: 'My Lord, I am truly in need of whatever good You send down to me.',
+      ur: 'اے میرے رب! جو بھلائی بھی تو میری طرف اتارے، میں اس کا محتاج ہوں۔',
+      count: 1,
+      reference: 'Al-Qasas 28:24',
+      surah: 28,
+      ayahFrom: 24,
+      ayahTo: 24,
+    ),
+    Zikr(
+      id: 'anbiya_musa_asani',
+      titleEn: 'Ease in work — Dua of Hazrat Musa (AS)',
+      titleUr: 'کام میں آسانی — حضرت موسیٰ علیہ السلام کی دعا',
+      arabic: 'رَبِّ ٱشۡرَحۡ لِي صَدۡرِي ﴿٢٥﴾ وَيَسِّرۡ لِيٓ أَمۡرِي ﴿٢٦﴾ وَٱحۡلُلۡ عُقۡدَةٗ مِّن لِّسَانِي ﴿٢٧﴾ يَفۡقَهُواْ قَوۡلِي ﴿٢٨﴾',
+      translit: 'Rabbish-rah li sadri, wa yassir li amri, wahlul \'uqdatam-mil-lisani, yafqahu qawli.',
+      en: 'My Lord, open up my chest for me, make my task easy for me, and untie the knot from my tongue, so that they may understand my speech.',
+      ur: 'اے میرے رب! میرا سینہ کھول دے، میرا کام آسان کر دے، اور میری زبان کی گرہ کھول دے، تاکہ لوگ میری بات سمجھ سکیں۔',
+      count: 1,
+      reference: 'Ta-Ha 20:25-28',
+      surah: 20,
+      ayahFrom: 25,
+      ayahTo: 28,
+    ),
+    Zikr(
+      id: 'anbiya_ayyub',
+      titleEn: 'Illness and pain — Dua of Hazrat Ayyub (AS)',
+      titleUr: 'بیماری اور تکلیف — حضرت ایوب علیہ السلام کی دعا',
+      arabic: 'أَنِّي مَسَّنِيَ ٱلضُّرُّ وَأَنتَ أَرۡحَمُ ٱلرَّـٰحِمِينَ',
+      translit: 'Anni massaniyad-durru wa Anta arhamur-rahimin.',
+      en: 'Indeed, adversity has touched me, and You are the Most Merciful of the merciful.',
+      ur: '(اے میرے رب!) مجھے تکلیف پہنچی ہے، اور تو سب رحم کرنے والوں سے بڑھ کر رحم کرنے والا ہے۔',
+      count: 1,
+      reference: 'Al-Anbiya 21:83',
+      surah: 21,
+      ayahFrom: 83,
+      ayahTo: 83,
+    ),
+    Zikr(
+      id: 'anbiya_zakariya',
+      titleEn: 'Righteous children — Dua of Hazrat Zakariya (AS)',
+      titleUr: 'نیک اولاد — حضرت زکریا علیہ السلام کی دعا',
+      arabic: 'رَبِّ هَبۡ لِي مِن لَّدُنكَ ذُرِّيَّةٗ طَيِّبَةًۖ إِنَّكَ سَمِيعُ ٱلدُّعَآءِ',
+      translit: 'Rabbi hab li mil-ladunka dhurriyyatan tayyibah, innaka sami\'ud-du\'a.',
+      en: 'My Lord, grant me from Yourself good offspring; indeed, You are the Hearer of supplication.',
+      ur: 'اے میرے رب! مجھے اپنی طرف سے پاکیزہ (نیک) اولاد عطا فرما، بے شک تو دعا سننے والا ہے۔',
+      count: 1,
+      reference: 'Al \'Imran 3:38',
+      surah: 3,
+      ayahFrom: 38,
+      ayahTo: 38,
+    ),
+    Zikr(
+      id: 'anbiya_yusuf',
+      titleEn: 'A good ending — Dua of Hazrat Yusuf (AS)',
+      titleUr: 'نیک انجام — حضرت یوسف علیہ السلام کی دعا',
+      arabic: 'فَاطِرَ ٱلسَّمَٰوَٰتِ وَٱلۡأَرۡضِ أَنتَ وَلِيِّۦ فِي ٱلدُّنۡيَا وَٱلۡأٓخِرَةِۖ تَوَفَّنِي مُسۡلِمٗا وَأَلۡحِقۡنِي بِٱلصَّـٰلِحِينَ',
+      translit: 'Fatiras-samawati wal-ard, Anta waliyyi fid-dunya wal-akhirah, tawaffani musliman wa alhiqni bis-salihin.',
+      en: 'Creator of the heavens and the earth, You are my protector in this world and the Hereafter. Let me die as a Muslim and join me with the righteous.',
+      ur: 'اے آسمانوں اور زمین کے پیدا کرنے والے! دنیا اور آخرت میں تو ہی میرا کارساز ہے۔ مجھے اسلام کی حالت میں موت دے اور نیک لوگوں میں شامل فرما۔',
+      count: 1,
+      reference: 'Yusuf 12:101',
+      surah: 12,
+      ayahFrom: 101,
+      ayahTo: 101,
+    ),
+    Zikr(
+      id: 'anbiya_ibrahim',
+      titleEn: 'Steadfastness in Namaz — Dua of Hazrat Ibrahim (AS)',
+      titleUr: 'نماز کی پابندی — حضرت ابراہیم علیہ السلام کی دعا',
+      arabic: 'رَبِّ ٱجۡعَلۡنِي مُقِيمَ ٱلصَّلَوٰةِ وَمِن ذُرِّيَّتِيۚ رَبَّنَا وَتَقَبَّلۡ دُعَآءِ',
+      translit: 'Rabbij-\'alni muqimas-salati wa min dhurriyyati, Rabbana wa taqabbal du\'a.',
+      en: 'My Lord, make me an establisher of prayer, and from my descendants. Our Lord, and accept my supplication.',
+      ur: 'اے میرے رب! مجھے اور میری اولاد کو نماز قائم کرنے والا بنا۔ اے ہمارے رب! اور میری دعا قبول فرما۔',
+      count: 1,
+      reference: 'Ibrahim 14:40',
+      surah: 14,
+      ayahFrom: 40,
+      ayahTo: 40,
+    ),
+    Zikr(
+      id: 'anbiya_nuh',
+      titleEn: 'Forgiveness for parents — Dua of Hazrat Nuh (AS)',
+      titleUr: 'والدین کی مغفرت — حضرت نوح علیہ السلام کی دعا',
+      arabic: 'رَبِّ ٱغۡفِرۡ لِي وَلِوَٰلِدَيَّ وَلِمَن دَخَلَ بَيۡتِيَ مُؤۡمِنٗا وَلِلۡمُؤۡمِنِينَ وَٱلۡمُؤۡمِنَٰتِۖ',
+      translit: 'Rabbighfir li wa li-walidayya wa liman dakhala baytiya mu\'minan wa lil-mu\'minina wal-mu\'minat.',
+      en: 'My Lord, forgive me and my parents, and whoever enters my house a believer, and the believing men and believing women.',
+      ur: 'اے میرے رب! مجھے، میرے والدین کو، جو ایمان کے ساتھ میرے گھر میں داخل ہو اسے، اور سب مومن مردوں اور مومن عورتوں کو بخش دے۔',
+      count: 1,
+      reference: 'Nuh 71:28',
+      surah: 71,
+      ayahFrom: 28,
+      ayahTo: 28,
+    ),
+    Zikr(
+      id: 'anbiya_sulaiman',
+      titleEn: 'Ability to be grateful — Dua of Hazrat Sulaiman (AS)',
+      titleUr: 'شکر کی توفیق — حضرت سلیمان علیہ السلام کی دعا',
+      arabic: 'رَبِّ أَوۡزِعۡنِيٓ أَنۡ أَشۡكُرَ نِعۡمَتَكَ ٱلَّتِيٓ أَنۡعَمۡتَ عَلَيَّ وَعَلَىٰ وَٰلِدَيَّ وَأَنۡ أَعۡمَلَ صَٰلِحٗا تَرۡضَىٰهُ وَأَدۡخِلۡنِي بِرَحۡمَتِكَ فِي عِبَادِكَ ٱلصَّـٰلِحِينَ',
+      translit: 'Rabbi awzi\'ni an ashkura ni\'matakal-lati an\'amta \'alayya wa \'ala walidayya wa an a\'mala salihan tardahu wa adkhilni bi-rahmatika fi \'ibadikas-salihin.',
+      en: 'My Lord, enable me to be grateful for Your favour which You have bestowed upon me and upon my parents, and to do righteousness that pleases You, and admit me by Your mercy among Your righteous servants.',
+      ur: 'اے میرے رب! مجھے توفیق دے کہ میں تیری اس نعمت کا شکر ادا کروں جو تو نے مجھ پر اور میرے والدین پر کی، اور ایسے نیک کام کروں جو تجھے پسند ہوں، اور اپنی رحمت سے مجھے اپنے نیک بندوں میں شامل فرما۔',
+      count: 1,
+      reference: 'An-Naml 27:19',
+      surah: 27,
+      ayahFrom: 19,
+      ayahTo: 19,
+    ),
   ],
 };
 

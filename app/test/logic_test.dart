@@ -129,6 +129,28 @@ void main() {
       expect(dailyDuaPool, isNotEmpty);
     });
 
+    test('duas of the prophets are exact Quran text with references', () {
+      final list = azkar[AzkarType.anbiya]!;
+      expect(list.length, 10);
+      String plain(String t) => t
+          .replaceAll(RegExp(r'﴿[^﴾]*﴾'), ' ')
+          .replaceAll(RegExp('[\u06D6-\u06DC]'), '')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+      for (final z in list) {
+        expect(z.surah, greaterThan(0), reason: z.id);
+        expect(anbiyaInfo[z.id], isNotNull, reason: z.id);
+        final verses = jsonDecode(File('assets/quran/${z.surah}.json').readAsStringSync()) as List;
+        final source = plain([for (var a = z.ayahFrom; a <= z.ayahTo; a++) (verses[a - 1] as List)[0] as String].join(' '));
+        // Every word of the dua (bar a leading assimilation mark) is in the ayat.
+        for (final w in plain(z.arabic).split(' ').skip(1)) {
+          expect(source.contains(w), isTrue, reason: '${z.id}: $w');
+        }
+        expect(z.reference, contains('${z.surah}:${z.ayahFrom}'));
+      }
+      expect(tasbeehList.map((d) => d.key), containsAll(['kareema', 'rabbana_zalamna', 'rabbi_faqir']));
+    });
+
     test('all 8 categories exist', () {
       expect(azkar.keys.toSet(), AzkarType.values.toSet());
       expect(azkarTypeNames.keys.toSet(), AzkarType.values.toSet());

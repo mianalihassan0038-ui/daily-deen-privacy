@@ -8,6 +8,7 @@ import '../app_state.dart';
 import '../core/theme.dart';
 import '../data/azkar.dart';
 import '../data/azkar_fazilat.dart';
+import 'prophet_duas.dart';
 import '../data/routine.dart';
 import '../services/schedule.dart';
 import '../widgets/common.dart';
@@ -39,6 +40,7 @@ class TasbeehLauncher {
       AzkarType.travel => (Icons.flight_takeoff, const Color(0xFF7A5BC4)),
       AzkarType.salah => (Icons.self_improvement, const Color(0xFF0E7C86)),
       AzkarType.kalimas => (Icons.auto_stories, AppColors.gold),
+      AzkarType.anbiya => (Icons.auto_awesome, const Color(0xFFB0478A)),
     };
 
 class AzkarScreen extends StatefulWidget {
@@ -157,7 +159,7 @@ class AzkarCategoriesList extends StatelessWidget {
                       Text(azkarTypeNames[t]![urdu ? 1 : 0],
                           maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
                       const SizedBox(height: 2),
-                      Text(ltr('$doneCount / $core'),
+                      Text(t == AzkarType.anbiya ? '${ltr('$core')} ${urdu ? 'دعائیں' : 'duas'}' : ltr('$doneCount / $core'),
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: orb.last)),
                     ]),
                   );
@@ -251,6 +253,7 @@ class AzkarDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (type == AzkarType.anbiya) return const ProphetDuasScreen();
     final state = AppScope.of(context);
     final s = state.s;
     final urdu = state.settings.urdu;
@@ -532,7 +535,9 @@ class ZikrDetailScreen extends StatelessWidget {
       title: s.t('dua'),
       body: ListView(
         padding: const EdgeInsets.all(12),
-        children: [ZikrCard(zikr: zikr, countKey: 'single_${zikr.id}')],
+        children: [
+          if (zikr.surah > 0) ProphetDuaCard(zikr: zikr) else ZikrCard(zikr: zikr, countKey: 'single_${zikr.id}'),
+        ],
       ),
     );
   }

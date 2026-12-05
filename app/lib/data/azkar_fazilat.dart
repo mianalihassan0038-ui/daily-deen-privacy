@@ -56,3 +56,70 @@ const Map<String, String> azkarFazilat = {
   'adada_ma_khalaqa': 'نبی ﷺ نے فرمایا یہ کلمات کنکریوں پر گن کر تسبیح کرنے سے زیادہ آسان اور افضل ہیں۔',
   'subhan_azim': 'اللہ کی عظمت کی تسبیح اور اس کی مدد پر بھروسہ۔',
 };
+
+/// Duas of the prophets: the Quranic background of each dua and, where the
+/// Quran or a sahih hadith states it, what Allah granted. Nothing is added
+/// beyond these sources. [contextUr, rewardUr, contextEn, rewardEn]; an empty
+/// reward means only the background is shown.
+const Map<String, List<String>> anbiyaInfo = {
+  'anbiya_adam': [
+    'جنت میں منع کیے گئے درخت کا پھل کھانے کے بعد حضرت آدمؑ اور حضرت حواؑ نے ندامت کے ساتھ یہ دعا مانگی۔',
+    'اللہ تعالیٰ نے ان کی توبہ قبول فرمائی (البقرہ 2:37)۔',
+    'After eating from the forbidden tree, Adam and Hawwa (AS) said this dua in regret.',
+    'Allah accepted their repentance (Al-Baqarah 2:37).',
+  ],
+  'anbiya_yunus': [
+    'حضرت یونسؑ نے مچھلی کے پیٹ میں، اندھیروں کے اندر یہ دعا مانگی۔',
+    'اللہ فرماتا ہے: ہم نے اس کی دعا قبول کی، اسے غم سے نجات دی، اور ہم مومنوں کو اسی طرح نجات دیتے ہیں (الانبیاء 21:88)۔ نبی ﷺ نے فرمایا: جو مسلمان کسی بھی معاملے میں اس دعا سے اپنے رب کو پکارے، اللہ اس کی دعا قبول فرماتا ہے (ترمذی 3505)۔',
+    'Yunus (AS) made this dua in the darkness, inside the belly of the fish.',
+    'Allah says: "So We answered him and saved him from distress, and thus do We save the believers" (Al-Anbiya 21:88). The Prophet ﷺ said no Muslim calls upon his Lord with it about anything except that Allah answers him (Tirmidhi 3505).',
+  ],
+  'anbiya_musa_rizq': [
+    'مصر سے نکل کر مدین پہنچے، دو عورتوں کے جانوروں کو پانی پلایا، پھر سائے میں بیٹھ کر خالی ہاتھ یہ دعا کی۔',
+    'اللہ نے انہیں ٹھکانہ، روزگار اور نیک گھرانہ عطا فرمایا (القصص 28:25–27)۔',
+    'Having left Egypt with nothing, Musa (AS) watered the flocks of two women in Madyan, then sat in the shade and made this dua.',
+    'Allah gave him shelter, work and a righteous family (Al-Qasas 28:25–27).',
+  ],
+  'anbiya_musa_asani': [
+    'جب حضرت موسیٰؑ کو فرعون کے پاس جانے کا حکم ملا تو اس بڑے کام کے لیے یہ دعا مانگی۔',
+    'اللہ نے فرمایا: "اے موسیٰ! تمہاری مانگ تمہیں دے دی گئی" (طٰہٰ 20:36)۔',
+    'When Musa (AS) was sent to Pharaoh, he asked for this before the great task.',
+    'Allah said: "You have been granted your request, O Musa" (Ta-Ha 20:36).',
+  ],
+  'anbiya_ayyub': [
+    'حضرت ایوبؑ نے لمبی بیماری اور سخت آزمائش میں صبر کے ساتھ یہ دعا کی۔',
+    'اللہ نے ان کی دعا قبول کی اور ان کی تکلیف دور فرما دی (الانبیاء 21:84)۔',
+    'Ayyub (AS) made this dua with patience through long illness and hardship.',
+    'Allah answered him and removed his affliction (Al-Anbiya 21:84).',
+  ],
+  'anbiya_zakariya': [
+    'بڑھاپے میں حضرت مریمؑ کے پاس اللہ کی طرف سے رزق دیکھ کر حضرت زکریاؑ نے وہیں یہ دعا مانگی۔',
+    'اللہ نے انہیں حضرت یحییٰؑ کی خوشخبری دی (آلِ عمران 3:39)۔',
+    "In old age, seeing Allah's provision with Maryam (AS), Zakariya (AS) made this dua right there.",
+    'Allah gave him the good news of Yahya (AS) (Al Imran 3:39).',
+  ],
+  'anbiya_yusuf': [
+    'برسوں کی جدائی کے بعد والدین سے ملاقات اور عزت ملنے پر حضرت یوسفؑ نے اللہ کا شکر ادا کرتے ہوئے یہ دعا کی: سب کچھ پا کر بھی ایمان پر خاتمے کی فکر۔',
+    '',
+    'After years apart, reunited with his parents and honoured, Yusuf (AS) thanked Allah and asked to die as a Muslim.',
+    '',
+  ],
+  'anbiya_ibrahim': [
+    'حضرت ابراہیمؑ نے مکہ میں اپنی اولاد کو بسانے کے بعد جو دعائیں کیں، یہ ان میں سے ایک ہے (ابراہیم 14:35–41)۔ اپنے اور اولاد کے لیے نماز کی پابندی مانگی۔',
+    '',
+    'One of the duas Ibrahim (AS) made after settling his family in Makkah (Ibrahim 14:35–41): steadfast prayer for himself and his children.',
+    '',
+  ],
+  'anbiya_nuh': [
+    'حضرت نوحؑ نے اپنی قوم کو بہت لمبے عرصے دعوت دینے کے بعد یہ دعا کی، جس میں والدین اور سب مومنوں کے لیے بخشش مانگی۔',
+    '',
+    'After calling his people for a very long time, Nuh (AS) asked forgiveness for himself, his parents and all believers.',
+    '',
+  ],
+  'anbiya_sulaiman': [
+    'چیونٹی کی بات سن کر حضرت سلیمانؑ مسکرائے اور اللہ کی نعمتوں پر شکر کی توفیق مانگی (النمل 27:18–19)۔',
+    '',
+    "Hearing the ant speak, Sulaiman (AS) smiled and asked Allah for the ability to be grateful (An-Naml 27:18–19).",
+    '',
+  ],
+};

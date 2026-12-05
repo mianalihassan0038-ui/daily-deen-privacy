@@ -883,4 +883,25 @@ void main() {
     expect(find.byKey(const Key('extra_tahajjud')), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Duas of the prophets: cards, background and Quran context', (tester) async {
+    await pumpApp(tester);
+    await openTab(tester, 'Azkar');
+    await tester.dragUntilVisible(
+        find.byKey(const Key('azkar_cat_anbiya')), find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.tap(find.byKey(const Key('azkar_cat_anbiya')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('anbiya_note')), findsOneWidget);
+    expect(find.byKey(const Key('anbiya_anbiya_adam')), findsOneWidget);
+    await tester.dragUntilVisible(
+        find.byKey(const Key('anbiya_info_anbiya_yunus')), find.byKey(const Key('anbiya_list')), const Offset(0, -200));
+    expect(find.textContaining('Tirmidhi 3505'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('anbiya_context_anbiya_yunus')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('anbiya_context_anbiya_yunus')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
