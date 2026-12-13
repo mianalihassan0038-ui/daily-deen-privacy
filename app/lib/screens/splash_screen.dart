@@ -10,6 +10,13 @@ import '../services/quran_repo.dart';
 /// Opening screen: the Daily Deen logo, a "D" made of emerald tasbeeh beads,
 /// builds itself bead by bead, then the imam bead, tassel and crescent
 /// appear, and finally the name.
+/// How long the opening screen stays (the logo builds in the first ~1.7 s,
+/// the loading bar runs for the whole time).
+const splashDuration = Duration(seconds: 5);
+
+/// Fraction of [splashDuration] used by the logo animation.
+const _logoPart = 0.34;
+
 class SplashScreen extends StatefulWidget {
   final VoidCallback onDone;
   const SplashScreen({super.key, required this.onDone});
@@ -19,7 +26,7 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700))
+  late final AnimationController _c = AnimationController(vsync: this, duration: splashDuration)
     ..forward();
   Timer? _timer;
 
@@ -28,7 +35,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     super.initState();
     // Warm up the Quran index while the splash is visible.
     QuranRepository.instance.ensureLoaded().catchError((_) {});
-    _timer = Timer(const Duration(milliseconds: 1950), widget.onDone);
+    _timer = Timer(splashDuration + const Duration(milliseconds: 150), widget.onDone);
   }
 
   @override
@@ -43,8 +50,8 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     final state = AppScope.of(context);
     final s = state.s;
     final urdu = state.settings.urdu;
-    final title = CurvedAnimation(parent: _c, curve: const Interval(0.62, 0.9, curve: Curves.easeOutCubic));
-    final tag = CurvedAnimation(parent: _c, curve: const Interval(0.75, 1, curve: Curves.easeOut));
+    final title = CurvedAnimation(parent: _c, curve: const Interval(0.62 * _logoPart, 0.9 * _logoPart, curve: Curves.easeOutCubic));
+    final tag = CurvedAnimation(parent: _c, curve: const Interval(0.75 * _logoPart, _logoPart, curve: Curves.easeOut));
     final size = MediaQuery.sizeOf(context);
     final logo = math.min(230.0, size.width * 0.56);
 
@@ -71,8 +78,30 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
             bottom: 0,
             height: 110,
             child: FadeTransition(
-              opacity: CurvedAnimation(parent: _c, curve: const Interval(0.3, 0.8)),
+              opacity: CurvedAnimation(parent: _c, curve: const Interval(0.3 * _logoPart, 0.8 * _logoPart)),
               child: const CustomPaint(painter: _SkylinePainter()),
+            ),
+          ),
+          // Credit line above the skyline.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 120,
+            child: SafeArea(
+              top: false,
+              child: FadeTransition(
+                opacity: tag,
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: urdu ? 'تیار کردہ: ' : 'Made by '),
+                    const TextSpan(
+                        text: 'Ali Hassan', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.emeraldMid)),
+                  ]),
+                  key: const Key('splash_credit'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 13.5, color: AppColors.mutedInk, letterSpacing: 0.3),
+                ),
+              ),
             ),
           ),
           SafeArea(
@@ -86,7 +115,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                     height: logo,
                     child: AnimatedBuilder(
                       animation: _c,
-                      builder: (_, __) => CustomPaint(painter: TasbeehLogoPainter(progress: _c.value)),
+                      builder: (_, __) => CustomPaint(painter: TasbeehLogoPainter(progress: (_c.value / _logoPart).clamp(0.0, 1.0))),
                     ),
                   ),
                   const SizedBox(height: 18),

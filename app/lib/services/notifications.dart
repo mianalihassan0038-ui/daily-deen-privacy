@@ -232,6 +232,13 @@ class NotificationService {
       for (var i = 0; i < prayers.length; i++) {
         final key = prayers[i].name;
         if (!st.notifOn(key)) continue;
+        if (key == 'dhuhr' && date.weekday == DateTime.friday) {
+          // Jumu'ah: remind 30 minutes before the masjid's jamaat time.
+          final jamaat = DateTime(date.year, date.month, date.day).add(Duration(minutes: st.jummahMinutes));
+          add(offset * 100 + i, '${s.t('jummah')} • ${s.t('jamaat')} ${formatMinutes(st.jummahMinutes, urdu: st.urdu)}',
+              s.t('jummah_notif_body'), jamaat.subtract(const Duration(minutes: 30)), prayer: true);
+          continue;
+        }
         final name = s.t(key);
         final title = st.prayerReminderBefore > 0
             ? '$name ${s.t('in')} ${st.prayerReminderBefore} ${s.t('min_short')}'

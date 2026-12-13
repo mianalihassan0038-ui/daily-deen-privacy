@@ -289,6 +289,9 @@ class _QuickGrid extends StatelessWidget {
     final eTotal = coreAzkarIndices(AzkarType.evening).length;
     final mDone = rec.done.contains('morning_azkar');
     final eDone = rec.done.contains('evening_azkar');
+    final eItem = state.itemById('evening_azkar') ?? defaultRoutine.firstWhere((e) => e.id == 'evening_azkar');
+    final eWindow = state.windowOf(eItem, today);
+    final eLocked = !eDone && state.activityState(eItem, today) == ActivityState.upcoming;
     final pages = rec.quranPages;
 
     Widget tile(Widget t) => Expanded(child: t);
@@ -336,10 +339,21 @@ class _QuickGrid extends StatelessWidget {
             icon: Icons.nights_stay,
             colors: Jewel.violet,
             title: s.t('evening_azkar'),
-            value: eDone ? s.t('completed') : ltr('${azkarDone(AzkarType.evening)}/$eTotal'),
-            progress: eDone ? 1 : azkarDone(AzkarType.evening) / eTotal,
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const AzkarDetailScreen(type: AzkarType.evening))),
+            locked: eLocked,
+            value: eDone
+                ? s.t('completed')
+                : eLocked
+                    ? ltr('${s.t('starts_at')} ${formatTime(eWindow.start, urdu: urdu)}')
+                    : ltr('${azkarDone(AzkarType.evening)}/$eTotal'),
+            progress: eDone ? 1 : (eLocked ? 0 : azkarDone(AzkarType.evening) / eTotal),
+            // Evening azkar stay locked until their time (after Asr).
+            onTap: eLocked
+                ? () => ScaffoldMessenger.maybeOf(context)
+                  ?..hideCurrentSnackBar()
+                  ..showSnackBar(SnackBar(
+                      content: Text('${s.t('evening_locked')} • ${formatTime(eWindow.start, urdu: urdu)}')))
+                : () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const AzkarDetailScreen(type: AzkarType.evening))),
           )),
         ]),
       ),
@@ -355,7 +369,9 @@ class _QuickCard extends StatelessWidget {
   final String value;
   final double progress;
   final VoidCallback onTap;
+  final bool locked;
   const _QuickCard({
+    this.locked = false,
     super.key,
     required this.icon,
     required this.colors,
@@ -375,9 +391,11 @@ class _QuickCard extends StatelessWidget {
       onTap: onTap,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Orb(icon: icon, colors: colors, size: 42, radius: 14),
+          Orb(icon: icon, colors: locked ? const [Color(0xFFB9C2BD), Color(0xFF7D8A83)] : colors, size: 42, radius: 14),
           const Spacer(),
-          done
+          locked
+              ? Icon(Icons.lock_clock, key: const Key('quick_locked'), color: Theme.of(context).colorScheme.outline, size: 26)
+              : done
               ? const Orb(icon: Icons.check, colors: Jewel.green, size: 30, radius: 15)
               : ProgressRing(
                   value: p,
@@ -571,7 +589,7 @@ class _NowCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(item.name(urdu) + (yesterday ? ' (${s.t('yesterday')})' : ''),
+              Text(itemNameOn(item, urdu, entry.date) + (yesterday ? ' (${s.t('yesterday')})' : ''),
                   key: const Key('now_title'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -642,7 +660,7 @@ class _NowCard extends StatelessWidget {
             if (next != null)
               Expanded(
                 child: Text(
-                  '${s.t('next')}: ${next!.item.name(urdu)} • ${ltr(formatTime(next!.window.start, urdu: urdu))}',
+                  '${s.t('next')}: ${itemNameOn(next!.item, urdu, next!.date)} • ${ltr(formatTime(next!.window.start, urdu: urdu))}',
                   key: const Key('next_line'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -720,6 +738,32 @@ List<Color> prayerOrb(String key) => switch (key) {
       _ => Jewel.violet,
     };
 
+/// Prayer name on [date] (Friday's Dhuhr is Jumu'ah).
+String prayerTitle(S s, String key, DateTime date) => isJummah(key, date) ? s.t('jummah') : s.t(key);
+
+/// Status label on [date]: on Friday, with jamaat means Jumu'ah was prayed,
+/// alone means Dhuhr was prayed instead.
+String statusLabelOn(S s, PrayerStatus st, String key, DateTime date) {
+  if (isJummah(key, date)) {
+    if (st == PrayerStatus.jamaat) return s.t('jummah_prayed');
+    if (st == PrayerStatus.alone) return s.t('dhuhr_alone');
+  }
+  return statusLabel(s, st);
+}
+
+/// Lets the user set their masjid's Jumu'ah jamaat time.
+Future<void> editJummahTime(BuildContext context, AppState state) async {
+  final m = state.settings.jummahMinutes;
+  final t = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
+    helpText: state.s.t('jummah_time'),
+  );
+  if (t == null) return;
+  state.settings.jummahMinutes = t.hour * 60 + t.minute;
+  state.saveSettings();
+}
+
 String statusLabel(S s, PrayerStatus st) => switch (st) {
       PrayerStatus.none => s.t('pending'),
       PrayerStatus.alone => s.t('on_time'),
@@ -749,7 +793,7 @@ Future<void> showPrayerStatusSheet(BuildContext context, AppState state, DateTim
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(s.t(key), style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(prayerTitle(s, key, date), style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             if (date.isBefore(state.today))
               Text(s.t('editing_past_day'), style: Theme.of(c).textTheme.bodySmall?.copyWith(color: AppColors.delayed)),
             if (!canRecord) Text(s.t('not_started_yet'), style: Theme.of(c).textTheme.bodySmall),
@@ -759,7 +803,7 @@ Future<void> showPrayerStatusSheet(BuildContext context, AppState state, DateTim
                 key: Key('sheet_status_${st.name}'),
                 enabled: canRecord || st == PrayerStatus.none,
                 leading: Icon(st == current ? Icons.radio_button_checked : Icons.radio_button_off, color: statusColor(st)),
-                title: Text(st == PrayerStatus.none ? s.t('not_recorded') : statusLabel(s, st)),
+                title: Text(st == PrayerStatus.none ? s.t('not_recorded') : statusLabelOn(s, st, key, date)),
                 onTap: () {
                   Navigator.pop(c);
                   trySetPrayer(context, state, date, key, st);
@@ -875,7 +919,7 @@ class RoutineTile extends StatelessWidget {
       onLongPress: () => showActivitySheet(context, item, date),
       leading: IconBadge(locked ? Icons.lock_clock : icon, color: missed ? AppColors.missed : color, size: 38),
       title: Text(
-        item.name(urdu),
+        itemNameOn(item, urdu, date),
         style: TextStyle(
           fontWeight: FontWeight.w600,
           decoration: done || skipped ? TextDecoration.lineThrough : null,

@@ -20,8 +20,8 @@ String reportPrayerStatus(PrayerStatus st, bool urdu) => switch (st) {
     };
 
 /// Short label of a report activity without the "(Morning)" / "(Evening)" suffix.
-String reportItemName(RoutineItem item, bool urdu) {
-  final n = item.name(urdu);
+String reportItemName(RoutineItem item, bool urdu, [DateTime? date]) {
+  final n = date == null ? item.name(urdu) : itemNameOn(item, urdu, date);
   final i = n.indexOf(' (');
   return i > 0 ? n.substring(0, i) : n;
 }
@@ -40,6 +40,9 @@ String reportMark(AppState state, DateTime date, RoutineItem item) {
 /// they are done (nothing is shown for the ones left out).
 const reportNawafil = ['tahajjud', 'ishraq', 'chasht', 'awabeen'];
 
+/// Friday sunnahs, counted as extra ibadat when done.
+const reportJumuah = ['jumuah_ghusl', 'jumuah_adab', 'jumuah_early', 'jumuah_durood', 'jumuah_dua'];
+
 /// One optional ibadat the user completed on a day.
 class ReportExtra {
   final String id;
@@ -56,6 +59,12 @@ List<ReportExtra> reportExtras(AppState state, DateTime date, {required bool urd
     final it = state.itemById(id) ?? defaultRoutine.where((e) => e.id == id).firstOrNull;
     if (it != null && state.isDone(date, it)) out.add(ReportExtra(id, reportItemName(it, urdu)));
     if (id == 'awabeen' && state.witrDone(date)) out.add(ReportExtra('witr', urdu ? 'وتر' : 'Witr'));
+  }
+  if (date.weekday == DateTime.friday) {
+    for (final id in reportJumuah) {
+      final it = state.itemById(id) ?? defaultRoutine.where((e) => e.id == id).firstOrNull;
+      if (it != null && state.isDone(date, it)) out.add(ReportExtra(id, reportItemName(it, urdu)));
+    }
   }
   final pages = state.day(date).quranPages;
   if (pages > 0) {
@@ -91,7 +100,7 @@ String buildDailyReport(AppState state, DateTime date, {required bool urdu}) {
     b.writeln();
     b.writeln(title);
     for (final it in items) {
-      b.writeln('${bullets ? '- ' : ''}${reportItemName(it, urdu)}  ${reportMark(state, date, it)}');
+      b.writeln('${bullets ? '- ' : ''}${reportItemName(it, urdu, date)}  ${reportMark(state, date, it)}');
     }
   }
 

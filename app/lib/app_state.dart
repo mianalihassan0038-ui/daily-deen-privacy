@@ -210,6 +210,7 @@ class AppSettings {
   int quranReminderMinutes;
   int sleepMinutes;
   int azkarAfterMinutes; // morning azkar after Fajr / evening azkar after Asr
+  int jummahMinutes; // Friday: Jumu'ah jamaat time (minutes after midnight), editable per masjid
 
   // ---- quran ----
   int quranTarget;
@@ -267,6 +268,7 @@ class AppSettings {
     this.quranReminderMinutes = 1200,
     this.sleepMinutes = 1320,
     this.azkarAfterMinutes = 30,
+    this.jummahMinutes = 13 * 60 + 30,
     this.quranTarget = 4,
     this.showUrdu = true,
     this.showEnglish = true,
@@ -305,6 +307,23 @@ class AppSettings {
       ? (customLocationName.isEmpty ? '${customLat.toStringAsFixed(2)}, ${customLng.toStringAsFixed(2)}' : customLocationName)
       : city.name;
 
+  /// Whether the location is in Pakistan (preset city or coordinates).
+  /// Pakistani users see azkar names in Urdu even when the app is in English.
+  bool get inPakistan {
+    if (!useCustomLocation) return city.country == 'Pakistan';
+    if (customLocationName.toLowerCase().contains('pakistan')) return true;
+    final la = customLat, lo = customLng;
+    if (la < 23.6 || la > 37.1 || lo < 61.5 || lo > 77.9) return false;
+    if (la >= 31 && lo < 69.3) return false; // Afghanistan (Kandahar)
+    if (la >= 33.8 && lo < 70.9) return false; // Afghanistan (Kabul)
+    if (lo > 74.7 && la < 32.5) return false; // India (Punjab)
+    if (lo > 75.8 && la < 34.5) return false; // India (Jammu)
+    return true;
+  }
+
+  /// Azkar titles in Urdu: always in Urdu mode, and in English for Pakistan.
+  bool get urduAzkarNames => urdu || inPakistan;
+
   bool notifOn(String key) => notifications && (notif[key] ?? true);
 
   Map<String, dynamic> toJson() => {
@@ -335,6 +354,7 @@ class AppSettings {
         'quranRemind': quranReminderMinutes,
         'sleep': sleepMinutes,
         'azkarAfter': azkarAfterMinutes,
+        'jummah': jummahMinutes,
         'quranTarget': quranTarget,
         'showUr': showUrdu,
         'showEn': showEnglish,
@@ -381,7 +401,9 @@ class AppSettings {
     List<RoutineItem> routine;
     if (j['routine'] is List) {
       routine = maps(j['routine']).map(RoutineItem.fromJson).toList();
-      if (((j['rv'] as num?)?.toInt() ?? 1) < routineVersion) routine = addNewDefaults(routine);
+      final rv = (j['rv'] as num?)?.toInt() ?? 1;
+      if (rv < routineVersion) routine = addNewDefaults(routine);
+      if (rv < 7) routine = migrateRoutineV7(routine);
     } else {
       final disabled = ((j['disabled'] as List?) ?? []).map((e) => e.toString()).toSet();
       final legacyCustom = maps(j['custom']).map(RoutineItem.customFromJson).toList();
@@ -424,6 +446,7 @@ class AppSettings {
       quranReminderMinutes: intOr('quranRemind', 1200),
       sleepMinutes: intOr('sleep', 1320),
       azkarAfterMinutes: intOr('azkarAfter', 30),
+      jummahMinutes: intOr('jummah', 13 * 60 + 30),
       quranTarget: intOr('quranTarget', 4),
       showUrdu: boolOr('showUr', true),
       showEnglish: boolOr('showEn', true),
@@ -451,7 +474,7 @@ class AppSettings {
 const int quranTotalPages = 604;
 
 /// Bumped when new default activities are added, so saved routines get them.
-const int routineVersion = 6;
+const int routineVersion = 7;
 
 /// Default activities added in later versions (chilla: Surah Waqiah and
 /// morning / evening tasbeehat).
@@ -462,7 +485,14 @@ const newDefaultIds = [
   'awabeen', // v4: Awabeen nawafil after Maghrib
   'm_lailaha', 'e_lailaha', // v5: La ilaha illallah morning / evening
   'muzammil', // v6: Surah Al-Muzzammil in the morning
+  // v7: Friday sunnahs
+  'jumuah_ghusl', 'jumuah_adab', 'jumuah_early', 'jumuah_durood', 'jumuah_dua',
 ];
+
+/// v7: Dua & Istighfar goes with Tahajjud, so it becomes optional.
+List<RoutineItem> migrateRoutineV7(List<RoutineItem> routine) => [
+      for (final it in routine) it.id == 'dua_istighfar' && !it.optional ? it.copyWith(optional: true) : it,
+    ];
 
 /// Inserts missing [newDefaultIds] into a saved routine, each after the
 /// default item that precedes it.

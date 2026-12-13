@@ -9,7 +9,7 @@ import '../services/prayer_times.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
 import '../widgets/date_switcher.dart';
-import 'home_screen.dart' show prayerOrb, prayerVisual, showPrayerStatusSheet, statusColor, statusLabel;
+import 'home_screen.dart' show editJummahTime, prayerOrb, prayerTitle, prayerVisual, statusLabelOn, showPrayerStatusSheet, statusColor, statusLabel;
 import 'navigation.dart' show trySetPrayer, tryToggle;
 import 'qibla_screen.dart';
 import 'settings_screen.dart' show PrayerSettingsScreen, editPrayerTime;
@@ -226,8 +226,9 @@ class _PrayerRow extends StatelessWidget {
     final (icon, _) = prayerVisual(prayerKey);
     final sunnah = rec.sunnah.contains(prayerKey);
 
+    final jummah = isJummah(prayerKey, date);
     final label = status != PrayerStatus.none
-        ? statusLabel(s, status) + (autoMissed ? ' • ${s.t('not_recorded')}' : '')
+        ? statusLabelOn(s, status, prayerKey, date) + (autoMissed ? ' • ${s.t('not_recorded')}' : '')
         : (started ? s.t('pending') : '${s.t('locked')} • ${s.t('starts_at')} ${formatTime(time, urdu: urdu)}');
     final labelColor = status != PrayerStatus.none ? statusColor(status) : (started ? AppColors.pending : theme.colorScheme.outline);
 
@@ -237,7 +238,7 @@ class _PrayerRow extends StatelessWidget {
       collapsedShape: const Border(),
       leading: Orb(icon: icon, colors: prayerOrb(prayerKey), size: 40, radius: 14),
       title: Row(children: [
-        Expanded(child: Text(s.t(prayerKey), style: const TextStyle(fontWeight: FontWeight.w700))),
+        Expanded(child: Text(prayerTitle(s, prayerKey, date), style: const TextStyle(fontWeight: FontWeight.w700))),
         if (state.hasFixedTime(prayerKey)) const Icon(Icons.push_pin, size: 14, color: AppColors.gold),
         Text(formatTime(time, urdu: urdu), style: theme.textTheme.bodyMedium),
       ]),
@@ -267,6 +268,22 @@ class _PrayerRow extends StatelessWidget {
       ]),
       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       children: [
+        if (jummah)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(children: [
+              Expanded(
+                child: Text(s.t('jummah_hint'), style: theme.textTheme.bodySmall),
+              ),
+              ActionChip(
+                key: const Key('jummah_time'),
+                avatar: const Icon(Icons.edit_calendar, size: 16, color: AppColors.emeraldMid),
+                label: Text(ltr(
+                    '${s.t('jamaat')} ${formatMinutes(state.settings.jummahMinutes, urdu: urdu)}')),
+                onPressed: () => editJummahTime(context, state),
+              ),
+            ]),
+          ),
         if (!started && status == PrayerStatus.none)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -279,7 +296,7 @@ class _PrayerRow extends StatelessWidget {
             for (final o in [PrayerStatus.alone, PrayerStatus.jamaat, PrayerStatus.qaza, PrayerStatus.missed])
               ChoiceChip(
                 key: Key('status_${prayerKey}_${o.name}'),
-                label: Text(statusLabel(s, o)),
+                label: Text(statusLabelOn(s, o, prayerKey, date)),
                 selected: stored == o,
                 selectedColor: statusColor(o).withValues(alpha: 0.2),
                 onSelected: started ? (sel) => trySetPrayer(context, state, date, prayerKey, sel ? o : PrayerStatus.none) : null,
@@ -616,7 +633,7 @@ class _PrayerHero extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(current != null ? s.t('current_prayer') : s.t('next_prayer_title'),
                   style: TextStyle(color: white70, fontWeight: FontWeight.w700, fontSize: 13)),
-              Text(s.t(current ?? next.key.name),
+              Text(prayerTitle(s, current ?? next.key.name, today),
                   style: urdu
                       ? const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)
                       : displayStyle(size: 28, color: Colors.white)),
@@ -639,9 +656,11 @@ class _PrayerHero extends StatelessWidget {
         if (current != null && !recorded) ...[
           const SizedBox(height: 14),
           Row(children: [
-            btn(const Key('hero_jamaat'), s.t('with_jamaat'), Icons.groups, PrayerStatus.jamaat, true),
+            btn(const Key('hero_jamaat'), isJummah(current, today) ? s.t('jummah_prayed') : s.t('with_jamaat'), Icons.groups,
+                PrayerStatus.jamaat, true),
             const SizedBox(width: 10),
-            btn(const Key('hero_alone'), s.t('prayed_alone'), Icons.person, PrayerStatus.alone, false),
+            btn(const Key('hero_alone'), isJummah(current, today) ? s.t('dhuhr_alone') : s.t('prayed_alone'), Icons.person,
+                PrayerStatus.alone, false),
           ]),
         ] else if (current != null) ...[
           const SizedBox(height: 12),
@@ -649,7 +668,7 @@ class _PrayerHero extends StatelessWidget {
             const Icon(Icons.check_circle, color: AppColors.goldLight, size: 18),
             const SizedBox(width: 6),
             Expanded(
-              child: Text(statusLabel(s, state.day(today).prayer(current)),
+              child: Text(statusLabelOn(s, state.day(today).prayer(current), current, today),
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
             ),
           ]),

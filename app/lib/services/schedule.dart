@@ -75,6 +75,11 @@ const Map<String, ScheduleSpec> defaultSchedules = {
   'durood_100': ScheduleSpec('day', 'midnight'),
   'astaghfar_100': ScheduleSpec('day', 'midnight'),
   'kahf': ScheduleSpec('day', 'maghrib'), // Friday, until after Asr
+  'jumuah_ghusl': ScheduleSpec('fajr', 'asr'),
+  'jumuah_adab': ScheduleSpec('fajr', 'asr'),
+  'jumuah_early': ScheduleSpec('sunrise', 'asr'),
+  'jumuah_durood': ScheduleSpec('day', 'midnight'),
+  'jumuah_dua': ScheduleSpec('asr', 'maghrib'),
   // After Asr (evening window ends at Maghrib by default)
   'evening_azkar': ScheduleSpec('asr', 'maghrib'),
   'e_istighfar': ScheduleSpec('asr', 'maghrib'),

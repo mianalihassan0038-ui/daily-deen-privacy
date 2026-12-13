@@ -176,7 +176,9 @@ class AzkarCategoriesList extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.star, color: AppColors.gold),
                   title: Text(
-                    (urdu ? z.titleUr : z.titleEn).isNotEmpty ? (urdu ? z.titleUr : z.titleEn) : z.translit,
+                    (state.settings.urduAzkarNames ? z.titleUr : z.titleEn).isNotEmpty
+                        ? (state.settings.urduAzkarNames ? z.titleUr : z.titleEn)
+                        : z.translit,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -392,8 +394,13 @@ class ZikrCard extends StatelessWidget {
     final fav = state.settings.favAzkar.contains(zikr.id);
     // Morning / evening azkar are shown in Urdu only (title, translation,
     // virtue), whatever the app language.
-    final urduOnly = countKey.startsWith('morning_') || countKey.startsWith('evening_');
-    final title = urdu || urduOnly ? zikr.titleUr : zikr.titleEn;
+    // In Pakistan (or in Urdu) azkar names are in Urdu, and morning /
+    // evening azkar are fully in Urdu, whatever the app language; elsewhere
+    // the English app keeps English.
+    final urduNames = state.settings.urduAzkarNames;
+    final urduOnly = urduNames && (countKey.startsWith('morning_') || countKey.startsWith('evening_'));
+    final urduTitle = urdu || urduNames;
+    final title = urduTitle ? zikr.titleUr : zikr.titleEn;
     final fazilat = urduOnly ? azkarFazilat[zikr.id] : null;
     final times = urdu || urduOnly ? '${ltr('${zikr.count}')} مرتبہ' : '${zikr.count}×';
 
@@ -439,9 +446,9 @@ class ZikrCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 if (title.isNotEmpty)
                   Expanded(
-                      child: Text(urduOnly ? urduText(title) : title,
-                          textDirection: urduOnly ? TextDirection.rtl : null,
-                          style: urduOnly
+                      child: Text(urduTitle ? urduText(title) : title,
+                          textDirection: urduTitle ? TextDirection.rtl : null,
+                          style: urduTitle
                               ? urduStyle(context, size: 15, weight: FontWeight.w700, color: AppColors.emerald)
                               : const TextStyle(fontWeight: FontWeight.w700)))
                 else

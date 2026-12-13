@@ -33,6 +33,7 @@ const Map<String, AzkarType> _azkarItems = {
   'morning_azkar': AzkarType.morning,
   'evening_azkar': AzkarType.evening,
   'sleep_azkar': AzkarType.sleep,
+  'wake': AzkarType.wakeUp, // opens the wake-up dua
 };
 
 /// Whether [item] opens a dedicated screen (azkar, Quran, tasbeeh, ...).
@@ -102,7 +103,7 @@ Future<void> showActivitySheet(BuildContext context, RoutineItem item, DateTime 
                 Icon(icon, color: color, size: 30),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(item.name(urdu), style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  child: Text(itemNameOn(item, urdu, date), style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                 ),
               ]),
               const SizedBox(height: 8),
@@ -265,7 +266,7 @@ Future<void> showTilawatResultSheet(
           key: const Key('tilawat_sheet'),
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(item.name(urdu), style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(itemNameOn(item, urdu, date), style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text('${s.t('you_read_from')} ${ref(session.start)} ${s.t('to')} ${ref(last)}',
                 style: Theme.of(c).textTheme.bodyMedium),

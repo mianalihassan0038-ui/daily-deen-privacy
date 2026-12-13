@@ -17,6 +17,7 @@ import '../services/prayer_times.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
 import '../widgets/pickers.dart';
+import 'home_screen.dart' show editJummahTime;
 import 'routine_screen.dart';
 import '../version.dart';
 
@@ -329,6 +330,15 @@ class PrayerSettingsScreen extends StatelessWidget {
                     state.saveSettings(reschedule: true);
                   },
                 ),
+              ),
+              ListTile(
+                key: const Key('settings_jummah_time'),
+                leading: const Icon(Icons.mosque_outlined),
+                title: Text(s.t('jummah_time')),
+                subtitle: Text(s.t('jummah_hint')),
+                trailing: Text(formatMinutes(st.jummahMinutes, urdu: st.urdu),
+                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.emeraldMid)),
+                onTap: () => editJummahTime(context, state),
               ),
               ListTile(
                 leading: const Icon(Icons.calendar_month_outlined),
@@ -894,7 +904,9 @@ class AboutScreen extends StatelessWidget {
                 Text('${s.t('app_name')} $appVersion', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                 Text(s.t('splash_tagline'), textAlign: TextAlign.center),
                 const SizedBox(height: 8),
-                Text('Aurial Tech', style: theme.textTheme.bodySmall),
+                Text(AppScope.of(context).settings.urdu ? 'تیار کردہ: Ali Hassan' : 'Made by Ali Hassan',
+                    key: const Key('about_credit'),
+                    style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.emeraldMid, fontWeight: FontWeight.w700)),
               ]),
             ),
           ),

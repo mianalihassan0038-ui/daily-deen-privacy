@@ -222,6 +222,13 @@ String formatMinutes(int minutes, {bool urdu = false}) {
 
 const prayerKeys = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
+/// Friday Dhuhr is Jumu'ah.
+bool isJummah(String? prayerKey, DateTime date) => prayerKey == 'dhuhr' && date.weekday == DateTime.friday;
+
+/// Item name on [date]: Friday's Dhuhr shows as Jumu'ah.
+String itemNameOn(RoutineItem item, bool urdu, DateTime date) =>
+    isJummah(item.prayerKey, date) ? (urdu ? 'نمازِ جمعہ' : "Jumu'ah Namaz") : item.name(urdu);
+
 const List<RoutineItem> defaultRoutine = [
   // ---------- Early morning ----------
   RoutineItem(id: 'wake', en: 'Wake up', ur: 'جاگنا', section: RoutineSection.earlyMorning,
@@ -234,8 +241,8 @@ const List<RoutineItem> defaultRoutine = [
       timeEn: '4:15 AM', timeUr: 'صبح 4:15', timeMinutes: 255, targetEn: '2–8 Rakat', targetUr: '2 تا 8 رکعت', optional: true,
       category: RoutineCategory.nafl),
   RoutineItem(id: 'dua_istighfar', en: 'Dua & Istighfar', ur: 'دعا اور استغفار', section: RoutineSection.earlyMorning,
-      timeEn: '4:30 AM', timeUr: 'صبح 4:30', timeMinutes: 270, targetEn: '5 minutes', targetUr: '5 منٹ',
-      category: RoutineCategory.dua),
+      timeEn: '4:30 AM', timeUr: 'صبح 4:30', timeMinutes: 270, targetEn: '5 minutes (with Tahajjud)', targetUr: '5 منٹ (تہجد کے ساتھ)',
+      optional: true, category: RoutineCategory.dua),
   RoutineItem(id: 'tilawat_fajr', en: 'Quran Tilawat', ur: 'تلاوتِ قرآن', section: RoutineSection.earlyMorning,
       timeEn: '5:00 AM', timeUr: 'صبح 5:00', timeMinutes: 300, targetEn: '1–2 pages', targetUr: '1 تا 2 صفحات',
       category: RoutineCategory.quran),
@@ -307,6 +314,22 @@ const List<RoutineItem> defaultRoutine = [
   RoutineItem(id: 'kahf', en: 'Surah Al-Kahf', ur: 'سورۃ الکہف', section: RoutineSection.day,
       timeEn: 'Friday, until after Asr', timeUr: 'جمعہ، عصر کے بعد تک', targetEn: '1 time', targetUr: '1 مرتبہ', fridayOnly: true, days: {5},
       category: RoutineCategory.quran),
+  // Friday sunnahs (optional; shown only on Fridays, counted as extra ibadat).
+  RoutineItem(id: 'jumuah_ghusl', en: "Ghusl for Jumu'ah", ur: 'جمعہ کا غسل', section: RoutineSection.day,
+      timeEn: 'Before Jumu\'ah', timeUr: 'جمعہ سے پہلے', targetEn: 'Sunnah (Bukhari 877)', targetUr: 'سنت (بخاری 877)',
+      fridayOnly: true, days: {5}, optional: true, category: RoutineCategory.prayer),
+  RoutineItem(id: 'jumuah_adab', en: 'Clean clothes, miswak & perfume', ur: 'صاف کپڑے، مسواک اور خوشبو', section: RoutineSection.day,
+      timeEn: 'Before Jumu\'ah', timeUr: 'جمعہ سے پہلے', targetEn: 'Sunnah (Bukhari 880, 883)', targetUr: 'سنت (بخاری 880، 883)',
+      fridayOnly: true, days: {5}, optional: true, category: RoutineCategory.prayer),
+  RoutineItem(id: 'jumuah_early', en: 'Go early to the masjid', ur: 'مسجد جلدی جانا', section: RoutineSection.day,
+      timeEn: 'Before the khutbah', timeUr: 'خطبے سے پہلے', targetEn: 'Sunnah (Bukhari 881)', targetUr: 'سنت (بخاری 881)',
+      fridayOnly: true, days: {5}, optional: true, category: RoutineCategory.prayer),
+  RoutineItem(id: 'jumuah_durood', en: 'Abundant Durood on Friday', ur: 'جمعہ کو کثرت سے درود', section: RoutineSection.day,
+      timeEn: 'All Friday', timeUr: 'پورا جمعہ', targetEn: 'Sunnah (Abu Dawud 1047)', targetUr: 'سنت (ابو داؤد 1047)',
+      fridayOnly: true, days: {5}, optional: true, category: RoutineCategory.dhikr),
+  RoutineItem(id: 'jumuah_dua', en: 'Dua in the last hour of Friday', ur: 'جمعہ کی آخری گھڑی میں دعا', section: RoutineSection.day,
+      timeEn: 'After Asr until Maghrib', timeUr: 'عصر سے مغرب تک', targetEn: 'Sunnah (Abu Dawud 1048)', targetUr: 'سنت (ابو داؤد 1048)',
+      fridayOnly: true, days: {5}, optional: true, category: RoutineCategory.dua),
 
   // ---------- Evening & night ----------
   RoutineItem(id: 'maghrib', en: 'Maghrib Namaz', ur: 'نمازِ مغرب', section: RoutineSection.night,

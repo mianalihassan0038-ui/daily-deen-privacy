@@ -1954,6 +1954,8 @@ const Map<AzkarType, String> azkarRoutineId = {
   AzkarType.morning: 'morning_azkar',
   AzkarType.evening: 'evening_azkar',
   AzkarType.sleep: 'sleep_azkar',
+  // Reading the wake-up dua marks "Wake up" as done.
+  AzkarType.wakeUp: 'wake',
 };
 
 /// All duas usable as "Dua of the day".

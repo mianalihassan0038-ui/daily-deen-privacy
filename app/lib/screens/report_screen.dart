@@ -777,6 +777,11 @@ class _ExtrasCard extends StatelessWidget {
         'ishraq' || 'chasht' => Icons.wb_twilight,
         'awabeen' => Icons.nights_stay,
         'witr' => Icons.dark_mode,
+        'jumuah_ghusl' => Icons.shower,
+        'jumuah_adab' => Icons.spa,
+        'jumuah_early' => Icons.directions_walk,
+        'jumuah_durood' => Icons.favorite,
+        'jumuah_dua' => Icons.front_hand,
         _ => Icons.menu_book,
       };
 

@@ -80,7 +80,7 @@ class ProphetDuaCard extends StatelessWidget {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final (icon, colors) = anbiyaVisual(zikr.id);
-    final title = urdu ? zikr.titleUr : zikr.titleEn;
+    final title = state.settings.urduAzkarNames ? zikr.titleUr : zikr.titleEn;
     final parts = title.split(' — ');
     final need = parts.first;
     final who = parts.length > 1 ? parts.last : '';

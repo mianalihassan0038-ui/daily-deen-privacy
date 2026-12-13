@@ -164,6 +164,53 @@ void main() {
       state = await AppState.load();
     });
 
+    test('v3.13: Pakistan check, Jumu\'ah, Friday sunnahs and optional Dua & Istighfar', () {
+      // Default city (Karachi) is in Pakistan: azkar names in Urdu even in English.
+      expect(state.settings.inPakistan, isTrue);
+      expect(state.settings.urduAzkarNames, isTrue);
+      state.settings.useCustomLocation = true;
+      for (final (lat, lng, pk) in [
+        (31.52, 74.36, true), // Lahore
+        (34.01, 71.52, true), // Peshawar
+        (51.50, -0.12, false), // London
+        (34.53, 69.17, false), // Kabul
+        (31.63, 74.87, false), // Amritsar
+        (25.27, 55.30, false), // Dubai
+      ]) {
+        state.settings
+          ..customLat = lat
+          ..customLng = lng
+          ..customLocationName = '';
+        expect(state.settings.inPakistan, pk, reason: '$lat,$lng');
+      }
+      expect(state.settings.urduAzkarNames, isFalse);
+      state.settings.useCustomLocation = false;
+
+      // Dua & Istighfar goes with Tahajjud: optional.
+      expect(state.itemById('dua_istighfar')!.optional, isTrue);
+      final old = [for (final it in defaultRoutine) it.id == 'dua_istighfar' ? it.copyWith(optional: false) : it];
+      expect(migrateRoutineV7(old).firstWhere((e) => e.id == 'dua_istighfar').optional, isTrue);
+
+      // Friday: Dhuhr is Jumu'ah; Friday sunnahs only on Fridays and count as extras.
+      final friday = DateTime(2026, 12, 11);
+      final saturday = DateTime(2026, 12, 12);
+      expect(friday.weekday, DateTime.friday);
+      final dhuhr = state.itemById('dhuhr')!;
+      expect(itemNameOn(dhuhr, false, friday), "Jumu'ah Namaz");
+      expect(itemNameOn(dhuhr, true, friday), 'نمازِ جمعہ');
+      expect(itemNameOn(dhuhr, false, saturday), 'Dhuhr Namaz');
+      final ghusl = state.itemById('jumuah_ghusl')!;
+      expect(ghusl.optional, isTrue);
+      expect(ghusl.appliesOn(friday), isTrue);
+      expect(ghusl.appliesOn(saturday), isFalse);
+      state.setDone(friday, 'jumuah_ghusl', true, now: lateIn(friday));
+      expect(reportExtras(state, friday, urdu: false).map((e) => e.id), contains('jumuah_ghusl'));
+      expect(buildDailyReport(state, friday, urdu: false), contains("Ghusl for Jumu'ah  ✅"));
+      expect(state.settings.jummahMinutes, 13 * 60 + 30);
+      // Reading the wake-up dua marks "Wake up".
+      expect(azkarRoutineId[AzkarType.wakeUp], 'wake');
+    });
+
     test('toggle routine item and completion', () {
       final today = state.today;
       final item = state.itemById('wudu')!;

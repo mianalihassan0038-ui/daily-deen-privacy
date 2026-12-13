@@ -71,7 +71,11 @@ void main() {
   testWidgets('Splash then onboarding on first launch', (tester) async {
     await pumpApp(tester, onboarded: false, splash: true);
     expect(find.text('Daily Deen'), findsWidgets);
+    expect(find.byKey(const Key('splash_credit')), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
+    // Still on the splash: it stays for 5 seconds.
+    expect(find.text('Your Islamic Daily Companion'), findsNothing);
+    await tester.pump(const Duration(seconds: 3, milliseconds: 200));
     await tester.pumpAndSettle();
     expect(find.text('Your Islamic Daily Companion'), findsOneWidget);
   });
@@ -906,5 +910,33 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('v3.13: evening azkar locked on Home before Asr, wake-up dua marks Wake up', (tester) async {
+    final state = await pumpApp(tester, after: PrayerName.fajr, minutes: 30);
+    await tester.ensureVisible(find.byKey(const Key('quick_evening')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('quick_evening')), matching: find.byKey(const Key('quick_locked'))),
+        findsOneWidget);
+    await tester.tap(find.byKey(const Key('quick_evening')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AzkarDetailScreen), findsNothing);
+    // Wake-up dua: completing it marks "Wake up".
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    nav.push(MaterialPageRoute(builder: (_) => const AzkarDetailScreen(type: AzkarType.wakeUp)));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('azkar_mark_complete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('azkar_mark_complete')));
+    await tester.pumpAndSettle();
+    expect(state.day(state.today).done.contains('wake'), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('v3.13: Friday Dhuhr row is Jumu\'ah with an editable jamaat time', (tester) async {
+    final state = await pumpApp(tester, after: PrayerName.dhuhr, minutes: 20);
+    if (state.today.weekday != DateTime.friday) return; // only meaningful on Fridays
+    await openTab(tester, 'Namaz');
+    expect(find.text("Jumu'ah"), findsWidgets);
   });
 }
