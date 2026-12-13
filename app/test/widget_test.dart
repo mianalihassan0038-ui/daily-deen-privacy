@@ -926,6 +926,8 @@ void main() {
     openActivity(tester.element(find.byKey(const Key('home_list'))), state.itemById('wake')!, state.today);
     await tester.pumpAndSettle();
     expect(find.byType(AzkarDetailScreen), findsOneWidget);
+    await tester.dragUntilVisible(find.byKey(const Key('azkar_mark_complete')),
+        find.descendant(of: find.byType(AzkarDetailScreen), matching: find.byType(Scrollable)).first, const Offset(0, -200));
     await tester.ensureVisible(find.byKey(const Key('azkar_mark_complete')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('azkar_mark_complete')));
