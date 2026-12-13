@@ -914,6 +914,11 @@ void main() {
 
   testWidgets('v3.13: evening azkar locked on Home before Asr, wake-up dua marks Wake up', (tester) async {
     final state = await pumpApp(tester, after: PrayerName.fajr, minutes: 30);
+    // Early morning (after the 4:00 wake-up time, before Asr).
+    final d = state.today;
+    clock = () => DateTime(d.year, d.month, d.day, 6, 30);
+    state.saveSettings();
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('quick_evening')));
     await tester.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const Key('quick_evening')), matching: find.byKey(const Key('quick_locked'))),
