@@ -921,6 +921,8 @@ void main() {
     await tester.tap(find.byKey(const Key('quick_evening')));
     await tester.pumpAndSettle();
     expect(find.byType(AzkarDetailScreen), findsNothing);
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).clearSnackBars();
+    await tester.pumpAndSettle();
     // Wake-up dua: completing it marks "Wake up".
     // Tapping "Wake up" opens the wake-up dua.
     openActivity(tester.element(find.byKey(const Key('home_list'))), state.itemById('wake')!, state.today);
