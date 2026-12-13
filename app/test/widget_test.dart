@@ -922,9 +922,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AzkarDetailScreen), findsNothing);
     // Wake-up dua: completing it marks "Wake up".
-    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-    nav.push(MaterialPageRoute(builder: (_) => const AzkarDetailScreen(type: AzkarType.wakeUp)));
+    // Tapping "Wake up" opens the wake-up dua.
+    openActivity(tester.element(find.byKey(const Key('home_list'))), state.itemById('wake')!, state.today);
     await tester.pumpAndSettle();
+    expect(find.byType(AzkarDetailScreen), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('azkar_mark_complete')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('azkar_mark_complete')));
