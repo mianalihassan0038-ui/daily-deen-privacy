@@ -473,7 +473,7 @@ class ZikrCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(zikr.translit,
                   textDirection: TextDirection.ltr,
-                  style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: AppColors.emeraldMid)),
+                  style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: tone(context, AppColors.emeraldMid, 0.45))),
               const SizedBox(height: 8),
               Text(urduText(zikr.ur),
                   textDirection: TextDirection.rtl,

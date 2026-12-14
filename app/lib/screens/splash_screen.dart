@@ -91,15 +91,25 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               top: false,
               child: FadeTransition(
                 opacity: tag,
-                child: Text.rich(
-                  TextSpan(children: [
-                    TextSpan(text: urdu ? 'تیار کردہ: ' : 'Made by '),
-                    const TextSpan(
-                        text: 'Ali Hassan', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.emeraldMid)),
-                  ]),
-                  key: const Key('splash_credit'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13.5, color: AppColors.mutedInk, letterSpacing: 0.3),
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.gold.withValues(alpha: 0.5)),
+                    ),
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: urdu ? 'تیار کردہ: ' : 'Made by '),
+                        const TextSpan(
+                            text: 'Ali Hassan', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.emerald)),
+                      ]),
+                      key: const Key('splash_credit'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 13.5, color: AppColors.ink, letterSpacing: 0.3),
+                    ),
+                  ),
                 ),
               ),
             ),

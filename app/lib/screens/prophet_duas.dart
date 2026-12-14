@@ -157,7 +157,7 @@ class ProphetDuaCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(zikr.translit,
                 textDirection: TextDirection.ltr,
-                style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: AppColors.emeraldMid)),
+                style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: tone(context, AppColors.emeraldMid, 0.45))),
             const SizedBox(height: 12),
             // ---- meaning ----
             _Label(text: urdu ? 'ترجمہ' : 'Meaning', icon: Icons.translate, color: AppColors.emeraldMid),
@@ -216,8 +216,8 @@ class ProphetDuaCard extends StatelessWidget {
                     onPressed: () => showDuaContext(context, zikr),
                     style: OutlinedButton.styleFrom(
                       visualDensity: VisualDensity.compact,
-                      foregroundColor: AppColors.emeraldMid,
-                      side: BorderSide(color: AppColors.emeraldMid.withValues(alpha: 0.5)),
+                      foregroundColor: tone(context, AppColors.emeraldMid, 0.45),
+                      side: BorderSide(color: tone(context, AppColors.emeraldMid, 0.45).withValues(alpha: 0.6)),
                     ),
                     icon: const Icon(Icons.menu_book, size: 17),
                     label: Text(urdu ? 'قرآن میں سیاق پڑھیں' : 'Read in context'),
