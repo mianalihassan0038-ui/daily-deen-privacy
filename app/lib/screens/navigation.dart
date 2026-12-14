@@ -157,6 +157,8 @@ void tryToggle(BuildContext context, AppState state, DateTime date, RoutineItem 
   final s = state.s;
   if (state.isDone(date, item)) {
     toast(context, s.t('counter_completed_hint'));
+  } else if (state.zawalBlocks(item)) {
+    toast(context, '${s.t('zawal_locked')} ${formatTime(state.zawalWindow(date).$2, urdu: state.settings.urdu)}');
   } else {
     final w = state.windowOf(item, date);
     toast(context, '${s.t('locked_until')} ${formatTime(w.start, urdu: state.settings.urdu)}');

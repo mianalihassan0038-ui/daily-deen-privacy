@@ -176,13 +176,13 @@ class ProphetDuaCard extends StatelessWidget {
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   if (ctx.isNotEmpty) ...[
-                    _Label(text: urdu ? 'پس منظر' : 'Background', icon: Icons.history_edu, color: const Color(0xFF8A6414)),
+                    _Label(text: urdu ? 'پس منظر' : 'Background', icon: Icons.history_edu, color: tone(context, const Color(0xFF8A6414), 0.6)),
                     const SizedBox(height: 2),
                     Text(urdu ? urduText(ctx) : ctx, style: body(dark ? null : AppColors.ink).copyWith(fontSize: 14)),
                   ],
                   if (reward.isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    _Label(text: urdu ? 'فضیلت' : 'Virtue', icon: Icons.auto_awesome, color: const Color(0xFF8A6414)),
+                    _Label(text: urdu ? 'فضیلت' : 'Virtue', icon: Icons.auto_awesome, color: tone(context, const Color(0xFF8A6414), 0.6)),
                     const SizedBox(height: 2),
                     Text(urdu ? urduText(reward) : reward, style: body(dark ? null : AppColors.ink).copyWith(fontSize: 14)),
                   ],

@@ -295,5 +295,10 @@ ThemeData buildTheme(Brightness brightness, {bool urdu = false}) {
 
 /// Serif style for big English numbers / titles (falls back to Nastaleeq in
 /// Urdu where the theme font applies).
+/// A brand / accent text colour made readable on the current background:
+/// unchanged in light mode, lifted toward white in dark mode.
+Color tone(BuildContext context, Color c, [double lift = 0.5]) =>
+    Theme.of(context).brightness == Brightness.dark ? Color.lerp(c, Colors.white, lift)! : c;
+
 TextStyle displayStyle({double size = 22, FontWeight weight = FontWeight.w800, Color? color}) =>
     TextStyle(fontSize: size, fontWeight: weight, color: color);

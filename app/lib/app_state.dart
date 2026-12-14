@@ -211,6 +211,7 @@ class AppSettings {
   int sleepMinutes;
   int azkarAfterMinutes; // morning azkar after Fajr / evening azkar after Asr
   int jummahMinutes; // Friday: Jumu'ah jamaat time (minutes after midnight), editable per masjid
+  int zawalMinutes; // length of the zawal (istiwa) time before Dhuhr
 
   // ---- quran ----
   int quranTarget;
@@ -269,6 +270,7 @@ class AppSettings {
     this.sleepMinutes = 1320,
     this.azkarAfterMinutes = 30,
     this.jummahMinutes = 13 * 60 + 30,
+    this.zawalMinutes = 10,
     this.quranTarget = 4,
     this.showUrdu = true,
     this.showEnglish = true,
@@ -355,6 +357,7 @@ class AppSettings {
         'sleep': sleepMinutes,
         'azkarAfter': azkarAfterMinutes,
         'jummah': jummahMinutes,
+        'zawal': zawalMinutes,
         'quranTarget': quranTarget,
         'showUr': showUrdu,
         'showEn': showEnglish,
@@ -447,6 +450,7 @@ class AppSettings {
       sleepMinutes: intOr('sleep', 1320),
       azkarAfterMinutes: intOr('azkarAfter', 30),
       jummahMinutes: intOr('jummah', 13 * 60 + 30),
+      zawalMinutes: intOr('zawal', 10),
       quranTarget: intOr('quranTarget', 4),
       showUrdu: boolOr('showUr', true),
       showEnglish: boolOr('showEn', true),
@@ -884,12 +888,36 @@ class AppState extends ChangeNotifier {
   /// Whether the user may mark [item] on [date] as completed right now.
   /// Future dates: never. Past dates: yes (historical correction).
   /// Today: only once the activity's window has started.
+  /// Zawal (istiwa, sun at its height): from [AppSettings.zawalMinutes]
+  /// before Dhuhr until Dhuhr. No namaz is prayed in it; tilawat, dhikr and
+  /// dua are allowed.
+  (DateTime, DateTime) zawalWindow(DateTime date) {
+    final dhuhr = prayerTimes(date)[PrayerName.dhuhr].toLocal();
+    return (dhuhr.subtract(Duration(minutes: settings.zawalMinutes)), dhuhr);
+  }
+
+  /// Whether [now] is in today's zawal time.
+  bool isZawal([DateTime? now]) {
+    final t = now ?? clock();
+    final (a, b) = zawalWindow(DateTime(t.year, t.month, t.day));
+    return !t.isBefore(a) && t.isBefore(b);
+  }
+
+  /// Whether zawal blocks [item] now. Only namaz is not prayed at zawal
+  /// (Sahih Muslim 831); tilawat, dhikr and dua stay open.
+  bool zawalBlocks(RoutineItem item, [DateTime? now]) =>
+      isZawal(now) && (item.prayerKey != null || _zawalNamaz.contains(item.id));
+
+  /// Namaz items (farz are covered by prayerKey): nawafil and sunnah prayers.
+  static const _zawalNamaz = {'ishraq', 'chasht', 'awabeen', 'tahajjud', 'witr', 'tahiyyat', 'qaza'};
+
   bool canComplete(RoutineItem item, DateTime date, {DateTime? now}) {
     final t = now ?? clock();
     final d = DateTime(date.year, date.month, date.day);
     final todayD = DateTime(t.year, t.month, t.day);
     if (d.isAfter(todayD)) return false;
     if (d.isBefore(todayD)) return true;
+    if (zawalBlocks(item, t)) return false;
     return !t.isBefore(windowOf(item, d).start);
   }
 

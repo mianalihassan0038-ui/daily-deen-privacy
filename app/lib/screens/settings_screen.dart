@@ -332,6 +332,25 @@ class PrayerSettingsScreen extends StatelessWidget {
                 ),
               ),
               ListTile(
+                key: const Key('settings_zawal'),
+                leading: const Icon(Icons.wb_sunny_outlined),
+                title: Text(s.t('zawal_minutes')),
+                subtitle: Text(s.t('zawal_hint')),
+                trailing: DropdownButton<int>(
+                  value: const [5, 10, 15, 20].contains(st.zawalMinutes) ? st.zawalMinutes : 10,
+                  underline: const SizedBox(),
+                  items: [
+                    for (final m in const [5, 10, 15, 20])
+                      DropdownMenuItem(value: m, child: Text('$m ${s.t('minutes')}')),
+                  ],
+                  onChanged: (v) {
+                    if (v == null) return;
+                    st.zawalMinutes = v;
+                    state.saveSettings();
+                  },
+                ),
+              ),
+              ListTile(
                 key: const Key('settings_jummah_time'),
                 leading: const Icon(Icons.mosque_outlined),
                 title: Text(s.t('jummah_time')),

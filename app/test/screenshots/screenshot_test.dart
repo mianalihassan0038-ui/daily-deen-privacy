@@ -149,6 +149,41 @@ void main() {
     });
   }
 
+  // Dark mode: every screen with text that must stay readable.
+  testWidgets('dark secondary screens', (tester) async {
+    final state = await setup(tester, dark: true);
+    state.startChilla(state.today.subtract(const Duration(days: 3)));
+    await tester.pumpWidget(DailyDeenApp(state: state, showSplash: false));
+    await tester.pumpAndSettle();
+    await tab(tester, Tabs.home);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await shot(tester, '50_home_mid_dark');
+    await push(tester, const AzkarDetailScreen(type: AzkarType.morning));
+    await shot(tester, '51_morning_azkar_dark');
+    await push(tester, const AzkarDetailScreen(type: AzkarType.anbiya));
+    await shot(tester, '52_anbiya_dark');
+    await push(tester, const RoutineScreen());
+    await shot(tester, '53_routine_dark');
+    await push(tester, const SettingsScreen());
+    await shot(tester, '54_settings_dark');
+    await push(tester, const MoreFeaturesScreen());
+    await shot(tester, '55_more_dark');
+    await push(tester, const ReportScreen());
+    await shot(tester, '56_my_chilla_dark');
+    await push(tester, const ChillaScreen());
+    await shot(tester, '57_chilla_40_dark');
+  });
+
+  testWidgets('zawal time', (tester) async {
+    final state = await setup(tester);
+    final d = state.prayerTimes(state.today)[PrayerName.dhuhr].toLocal().subtract(const Duration(minutes: 4));
+    clock = () => d;
+    await tester.pumpWidget(DailyDeenApp(state: state, showSplash: false));
+    await tab(tester, Tabs.home);
+    await shot(tester, '58_zawal_home');
+  });
+
   testWidgets('secondary screens', (tester) async {
     final state = await setup(tester);
     await tester.pumpWidget(DailyDeenApp(state: state, showSplash: false));

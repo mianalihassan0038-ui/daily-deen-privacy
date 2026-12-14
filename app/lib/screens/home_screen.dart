@@ -144,6 +144,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 12),
                 ],
+                if (state.isZawal(now)) ...[
+                  _ZawalBanner(now: now),
+                  const SizedBox(height: 12),
+                ],
                 if (current != null)
                   _NowCard(
                     entry: current,
@@ -411,7 +415,7 @@ class _QuickCard extends StatelessWidget {
         Text(value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontWeight: FontWeight.w700, color: colors.last, fontSize: 13)),
+            style: TextStyle(fontWeight: FontWeight.w700, color: tone(context, colors.last, 0.55), fontSize: 13)),
       ]),
     );
   }
@@ -1065,6 +1069,72 @@ class _PlanCard extends StatelessWidget {
         ),
       ),
       ),
+    );
+  }
+}
+
+
+/// Zawal: no namaz until Dhuhr, with a live countdown (Sahih Muslim 831).
+class _ZawalBanner extends StatelessWidget {
+  final DateTime now;
+  const _ZawalBanner({required this.now});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final s = state.s;
+    final urdu = state.settings.urdu;
+    final (start, end) = state.zawalWindow(state.today);
+    final left = end.difference(now);
+    final total = end.difference(start).inSeconds;
+    final ratio = total <= 0 ? 0.0 : (1 - left.inSeconds / total).clamp(0.0, 1.0).toDouble();
+    return Card3D(
+      key: const Key('zawal_banner'),
+      gradient: const LinearGradient(
+        colors: [Color(0xFFF59A55), Color(0xFFD2556A), Color(0xFF6B3A7A)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      tint: const Color(0xFF6B3A7A),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Orb(icon: Icons.wb_sunny, colors: Jewel.gold, size: 46, radius: 16),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s.t('zawal_now'),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+              Text(ltr('${formatTime(start, urdu: urdu)} – ${formatTime(end, urdu: urdu)}'),
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12.5)),
+            ]),
+          ),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(s.t('zawal_ends_in'), style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12)),
+            Text(formatDuration(left.isNegative ? Duration.zero : left),
+                key: const Key('zawal_countdown'),
+                style: const TextStyle(color: AppColors.goldLight, fontSize: 20, fontWeight: FontWeight.w800)),
+          ]),
+        ]),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: ratio,
+            minHeight: 6,
+            color: AppColors.goldLight,
+            backgroundColor: Colors.white24,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.lock_clock, color: Colors.white, size: 18),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(s.t('zawal_hint'),
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.95), fontSize: 13, height: urdu ? 1.9 : 1.35)),
+          ),
+        ]),
+      ]),
     );
   }
 }

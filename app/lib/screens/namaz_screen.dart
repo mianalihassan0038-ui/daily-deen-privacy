@@ -121,8 +121,29 @@ class _TodayTab extends StatelessWidget {
                   title: Text(s.t('sunrise')),
                   trailing: Text(formatTime(times[p], urdu: urdu), style: theme.textTheme.bodySmall),
                 )
-              else
+              else ...[
+                // Zawal sits just before Dhuhr.
+                if (p == PrayerName.dhuhr)
+                  Builder(builder: (context) {
+                    final (zs, ze) = state.zawalWindow(date);
+                    final active = isToday && state.isZawal(now);
+                    return ListTile(
+                      key: const Key('zawal_row'),
+                      dense: true,
+                      tileColor: active ? AppColors.missed.withValues(alpha: 0.10) : null,
+                      leading: const Orb(icon: Icons.do_not_disturb_on_outlined, colors: Jewel.rose, size: 36, radius: 12),
+                      title: Text(s.t('zawal_time'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text(active
+                          ? '${s.t('zawal_ends_in')} ${formatDuration(ze.difference(now))}'
+                          : s.t('zawal_hint'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis),
+                      trailing: Text(ltr('${formatTime(zs, urdu: urdu)} – ${formatTime(ze, urdu: urdu)}'),
+                          style: theme.textTheme.bodySmall),
+                    );
+                  }),
                 _PrayerRow(date: date, prayerKey: p.name, time: times[p], now: now),
+              ],
             const Divider(height: 1),
             CheckboxListTile(
               key: const Key('witr_check'),

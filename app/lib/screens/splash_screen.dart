@@ -12,10 +12,10 @@ import '../services/quran_repo.dart';
 /// appear, and finally the name.
 /// How long the opening screen stays (the logo builds in the first ~1.7 s,
 /// the loading bar runs for the whole time).
-const splashDuration = Duration(seconds: 5);
+const splashDuration = Duration(seconds: 2);
 
 /// Fraction of [splashDuration] used by the logo animation.
-const _logoPart = 0.34;
+const _logoPart = 0.85;
 
 class SplashScreen extends StatefulWidget {
   final VoidCallback onDone;
@@ -82,11 +82,11 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               child: const CustomPaint(painter: _SkylinePainter()),
             ),
           ),
-          // Credit line above the skyline.
+          // Credit line at the very bottom of the screen.
           Positioned(
             left: 0,
             right: 0,
-            bottom: 120,
+            bottom: 18,
             child: SafeArea(
               top: false,
               child: FadeTransition(

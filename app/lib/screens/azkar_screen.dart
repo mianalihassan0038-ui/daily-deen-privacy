@@ -161,7 +161,7 @@ class AzkarCategoriesList extends StatelessWidget {
                           maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
                       const SizedBox(height: 2),
                       Text(t == AzkarType.anbiya ? '${ltr('$core')} ${urdu ? 'دعائیں' : 'duas'}' : ltr('$doneCount / $core'),
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: orb.last)),
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: tone(context, orb.last, 0.55))),
                     ]),
                   );
                 }),
@@ -449,7 +449,7 @@ class ZikrCard extends StatelessWidget {
                       child: Text(urduTitle ? urduText(title) : title,
                           textDirection: urduTitle ? TextDirection.rtl : null,
                           style: urduTitle
-                              ? urduStyle(context, size: 15, weight: FontWeight.w700, color: AppColors.emerald)
+                              ? urduStyle(context, size: 15, weight: FontWeight.w700, color: tone(context, AppColors.emerald, 0.6))
                               : const TextStyle(fontWeight: FontWeight.w700)))
                 else
                   const Spacer(),
@@ -495,7 +495,7 @@ class ZikrCard extends StatelessWidget {
                   child: Text('فضیلت: ${urduText(fazilat)}',
                       textDirection: TextDirection.rtl,
                       textAlign: TextAlign.right,
-                      style: urduStyle(context, size: 13.5, color: AppColors.ink)),
+                      style: urduStyle(context, size: 13.5)),
                 ),
               ],
               const SizedBox(height: 10),

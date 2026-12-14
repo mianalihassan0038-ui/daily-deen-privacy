@@ -72,10 +72,10 @@ void main() {
     await pumpApp(tester, onboarded: false, splash: true);
     expect(find.text('Daily Deen'), findsWidgets);
     expect(find.byKey(const Key('splash_credit')), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
-    // Still on the splash: it stays for 5 seconds.
+    await tester.pump(const Duration(seconds: 1));
+    // Still on the splash: it stays for 2 seconds.
     expect(find.text('Your Islamic Daily Companion'), findsNothing);
-    await tester.pump(const Duration(seconds: 3, milliseconds: 200));
+    await tester.pump(const Duration(seconds: 1, milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.text('Your Islamic Daily Companion'), findsOneWidget);
   });
@@ -948,5 +948,26 @@ void main() {
     if (state.today.weekday != DateTime.friday) return; // only meaningful on Fridays
     await openTab(tester, 'Namaz');
     expect(find.text("Jumu'ah"), findsWidgets);
+  });
+
+  testWidgets('v3.14: zawal banner with countdown; only namaz is locked', (tester) async {
+    final state = await pumpApp(tester, after: PrayerName.dhuhr, minutes: -4);
+    final now = clock();
+    expect(state.isZawal(now), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('zawal_banner')), findsOneWidget);
+    expect(find.byKey(const Key('zawal_countdown')), findsOneWidget);
+    expect(find.textContaining('Sahih Muslim 831'), findsWidgets);
+    // Namaz items are locked, dhikr is not.
+    expect(state.zawalBlocks(state.itemById('chasht')!), isTrue);
+    expect(state.zawalBlocks(state.itemById('dhuhr')!), isTrue);
+    expect(state.zawalBlocks(state.itemById('morning_azkar')!), isFalse);
+    expect(state.zawalBlocks(state.itemById('quran_daily')!), isFalse);
+    expect(state.canComplete(state.itemById('chasht')!, state.today), isFalse);
+    await openTab(tester, 'Namaz');
+    expect(find.byKey(const Key('zawal_row')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    // After Dhuhr starts the banner goes away.
+    expect(state.isZawal(now.add(const Duration(minutes: 5))), isFalse);
   });
 }
