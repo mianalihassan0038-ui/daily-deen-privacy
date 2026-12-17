@@ -102,6 +102,12 @@ jobs:
       - name: Build APK
         run: flutter build apk --release --build-number=$((100 + ${{ github.run_number }}))
 
+      - name: Play policy check (permissions & SDK levels)
+        run: |
+          AAPT2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
+          echo "@@BADGING"; $AAPT2 dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "^(package|sdkVersion|targetSdkVersion|uses-permission|uses-feature)" || true
+          echo "@@END"
+
       - name: Build App Bundle (AAB)
         run: flutter build appbundle --release --build-number=$((100 + ${{ github.run_number }}))
 
