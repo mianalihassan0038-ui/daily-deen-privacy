@@ -455,7 +455,7 @@ void main() {
       expect(ur, contains('*تسبیحات:* صبح'));
       expect(ur, contains('*تسبیحات:* شام'));
       final en = buildDailyReport(state, today, urdu: false);
-      expect(en, contains('Third Kalima  ✅'));
+      expect(en, contains('Third Kalima  100 ✅'));
       expect(en, contains('Surah Yaseen  ✅'));
       expect(en, contains('Surah Al-Waqiah  ❌'));
     });
