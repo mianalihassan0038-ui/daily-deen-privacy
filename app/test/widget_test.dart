@@ -13,6 +13,7 @@ import 'package:dailydeen/services/books.dart';
 import 'package:dailydeen/screens/books_screen.dart';
 import 'package:dailydeen/screens/routine_surah_screen.dart';
 import 'package:dailydeen/screens/quran_reader_screen.dart' show QuranReaderScreen;
+import 'package:dailydeen/screens/muhasaba_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -969,5 +970,29 @@ void main() {
     expect(tester.takeException(), isNull);
     // After Dhuhr starts the banner goes away.
     expect(state.isZawal(now.add(const Duration(minutes: 5))), isFalse);
+  });
+
+  testWidgets('v3.15: Muhasaba is marked done on leaving after writing, or with the button', (tester) async {
+    final state = await pumpApp(tester, after: PrayerName.isha, minutes: 30);
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    nav.push(MaterialPageRoute(builder: (_) => MuhasabaScreen(date: state.today)));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('muhasaba_improve')), 'Pray Fajr on time');
+    await tester.pump();
+    expect(state.day(state.today).done.contains('muhasaba'), isFalse);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(state.day(state.today).done.contains('muhasaba'), isTrue);
+    // Button: undo, then mark again.
+    nav.push(MaterialPageRoute(builder: (_) => MuhasabaScreen(date: state.today)));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('muhasaba_done')), 300,
+        scrollable: find.descendant(of: find.byType(MuhasabaScreen), matching: find.byType(Scrollable)).first);
+    await tester.tap(find.byKey(const Key('muhasaba_done')));
+    await tester.pumpAndSettle();
+    expect(state.day(state.today).done.contains('muhasaba'), isFalse);
+    await tester.tap(find.byKey(const Key('muhasaba_mark_done')));
+    await tester.pumpAndSettle();
+    expect(state.day(state.today).done.contains('muhasaba'), isTrue);
   });
 }

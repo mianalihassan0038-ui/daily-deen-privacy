@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/date_switcher.dart';
+import 'navigation.dart' show tryToggle;
 
 /// Daily self-review (Muhasaba). Stored only on this device.
 class MuhasabaScreen extends StatefulWidget {
@@ -37,18 +38,38 @@ class _MuhasabaScreenState extends State<MuhasabaScreen> {
     _loaded = true;
   }
 
+  /// Whether anything has been written or rated for the day.
+  bool _hasEntry(AppState state) {
+    final rec = state.day(_date);
+    return rec.note.trim().isNotEmpty ||
+        fields.any((f) => (rec.muhasaba[f] ?? '').trim().isNotEmpty) ||
+        (rec.muhasaba['rating'] ?? '').isNotEmpty;
+  }
+
+  /// Leaving the screen after writing marks the day's Muhasaba as done.
+  void _autoComplete(AppState state) {
+    final item = state.itemById('muhasaba');
+    if (item != null && _hasEntry(state) && !state.isDone(_date, item)) state.setDone(_date, 'muhasaba', true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final s = state.s;
     final theme = Theme.of(context);
     if (!_loaded) _load(state);
+    final item = state.itemById('muhasaba');
+    final isDone = item != null && state.isDone(_date, item);
     final rec = state.day(_date);
     final rating = int.tryParse(rec.muhasaba['rating'] ?? '') ?? 0;
     final azkarDone = ['morning_azkar', 'evening_azkar', 'sleep_azkar'].where(rec.done.contains).length;
     final (done, total) = state.completion(_date);
 
-    return HeaderScaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _autoComplete(state);
+      },
+      child: HeaderScaffold(
       title: s.t('daily_muhasaba'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -119,13 +140,40 @@ class _MuhasabaScreenState extends State<MuhasabaScreen> {
           ),
           const SizedBox(height: 12),
           _PeriodReview(date: _date),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
+          // Mark the day's Muhasaba as done (it is also marked on leaving
+          // the screen once something has been written).
+          if (item != null)
+            isDone
+                ? OutlinedButton.icon(
+                    key: const Key('muhasaba_done'),
+                    onPressed: () => state.setDone(_date, 'muhasaba', false),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                      foregroundColor: AppColors.onTime,
+                      side: const BorderSide(color: AppColors.onTime),
+                    ),
+                    icon: const Icon(Icons.check_circle),
+                    label: Text(s.t('completed')),
+                  )
+                : FilledButton.icon(
+                    key: const Key('muhasaba_mark_done'),
+                    onPressed: () {
+                      FocusScope.of(context).unfocus();
+                      tryToggle(context, state, _date, item);
+                    },
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                    icon: const Icon(Icons.task_alt),
+                    label: Text(s.t('mark_completed')),
+                  ),
+          const SizedBox(height: 12),
           Row(children: [
             Icon(Icons.lock_outline, size: 16, color: theme.colorScheme.outline),
             const SizedBox(width: 6),
             Expanded(child: Text(s.t('private_note'), style: theme.textTheme.bodySmall)),
           ]),
         ],
+      ),
       ),
     );
   }

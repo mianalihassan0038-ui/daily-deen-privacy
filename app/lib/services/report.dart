@@ -27,12 +27,18 @@ String reportItemName(RoutineItem item, bool urdu, [DateTime? date]) {
 }
 
 /// "✅", "❌" or "45/100" for one activity.
+/// Mark for an item in the report. Counted azkar show the exact count read
+/// that day (e.g. "100 ✅", or "150 ✅" when more was read, "40/100" when
+/// unfinished); an azkar marked done without counting shows its target.
 String reportMark(AppState state, DateTime date, RoutineItem item) {
-  if (state.isDone(date, item)) return '✅';
+  final done = state.isDone(date, item);
   if (item.dhikrKey != null) {
     final c = state.day(date).dhikr[item.dhikrKey!] ?? 0;
-    if (c > 0) return '$c/${state.dhikrTarget(item.dhikrKey!, item.dhikrTarget)}';
+    final target = state.dhikrTarget(item.dhikrKey!, item.dhikrTarget);
+    if (done) return '${c > 0 ? c : target} ✅';
+    if (c > 0) return '$c/$target';
   }
+  if (done) return '✅';
   return '❌';
 }
 

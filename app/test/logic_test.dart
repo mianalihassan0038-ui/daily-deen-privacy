@@ -460,6 +460,18 @@ void main() {
       expect(en, contains('Surah Al-Waqiah  ❌'));
     });
 
+    test('v3.15: the report shows the exact azkar count read', () {
+      final today = state.today;
+      final t = lateIn(today);
+      clock = () => t;
+      state.incrementDhikr(today, 'lailaha@m', by: 150);
+      state.incrementDhikr(today, 'astaghfirullah@e', by: 40);
+      final en = buildDailyReport(state, today, urdu: false);
+      expect(en, contains('150 ✅'));
+      expect(en, contains('40/100'));
+      clock = DateTime.now;
+    });
+
     test('optional ibadat join the report only when done', () {
       final today = state.today;
       state.startChilla(today);
