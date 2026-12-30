@@ -982,7 +982,7 @@ void main() {
     test('v3.16: heads-up before azkar and pending alert before the end', () {
       state.setAzkarSchedule('morning_azkar', const AzkarSchedule.afterPrayer('fajr', offset: 15));
       state.settings.upcomingMinutes = 10;
-      final now = at(PrayerName.fajr, -60);
+      final now = at(PrayerName.fajr, -20); // same calendar day as Fajr in any zone
       var plan = NotificationService.plan(state, now: now);
       final heads = plan.where((r) => r.id == 1200 + 100000).single;
       expect(heads.when, at(PrayerName.fajr, 5), reason: '10 minutes before the azkar start');
