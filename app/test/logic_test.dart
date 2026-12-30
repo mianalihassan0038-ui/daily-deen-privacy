@@ -986,7 +986,12 @@ void main() {
       var plan = NotificationService.plan(state, now: now);
       final heads = plan.where((r) => r.id == 1200 + 100000).single;
       expect(heads.when, at(PrayerName.fajr, 5), reason: '10 minutes before the azkar start');
-      expect(plan.any((r) => r.id == 1200 + 200000), isTrue, reason: 'pending alert planned');
+      final w = state.windowOf(state.itemById('morning_azkar')!, state.today);
+      final alertAt = w.end.subtract(const Duration(minutes: 20));
+      // Alerts never ring at night (CI runs in UTC, where Fajr can be at night).
+      final daytime = alertAt.hour >= 4 && alertAt.hour < 23;
+      expect(plan.any((r) => r.id == 1200 + 200000), daytime, reason: 'pending alert planned in the day');
+      expect(plan.where((r) => r.id >= 200000).every((r) => r.when.hour >= 4 && r.when.hour < 23), isTrue);
       // Once done, the pending alert is no longer planned.
       state.setDone(state.today, 'morning_azkar', true, now: at(PrayerName.fajr, 20));
       plan = NotificationService.plan(state, now: now);
