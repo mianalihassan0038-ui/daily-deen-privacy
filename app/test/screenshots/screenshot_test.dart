@@ -95,7 +95,7 @@ void main() {
     }
     state.setPrayer(today, 'fajr', PrayerStatus.jamaat);
     state.setPrayer(today, 'dhuhr', PrayerStatus.alone);
-    for (final id in ['wake', 'wudu', 'tahajjud', 'dua_istighfar', 'tilawat_fajr', 'morning_azkar', 'kursi_morning']) {
+    for (final id in ['wake', 'wudu', 'tahajjud', 'dua_istighfar', 'morning_azkar', 'kursi_morning']) {
       state.setDone(today, id, true);
     }
     state.addPages(today, 3);

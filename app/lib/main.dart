@@ -21,6 +21,7 @@ Future<void> main() async {
     await notifications.requestPermission();
   }
   await notifications.reschedule(state);
+  notifications.watch(state);
 }
 
 /// Background entry point started by the native RescheduleReceiver after

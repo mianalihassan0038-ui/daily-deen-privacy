@@ -108,7 +108,7 @@ Future<void> showActivitySheet(BuildContext context, RoutineItem item, DateTime 
               ]),
               const SizedBox(height: 8),
               if (item.time(urdu).isNotEmpty) Text('${s.t('time')}: ${item.time(urdu)}'),
-              if (item.target(urdu).isNotEmpty) Text('${s.t('target')}: ${item.target(urdu)}'),
+              if (state.targetLabel(item, urdu).isNotEmpty) Text('${s.t('target')}: ${state.targetLabel(item, urdu)}'),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: () {

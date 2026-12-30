@@ -21,6 +21,7 @@ import '../services/report.dart';
 import 'settings_screen.dart';
 import 'shell.dart';
 import '../services/schedule.dart';
+import '../services/notifications.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -144,6 +145,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 12),
                 ],
+                ValueListenableBuilder<bool>(
+                  valueListenable: NotificationService.instance.exactBlocked,
+                  builder: (context, blocked, _) => !blocked
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Card(
+                            key: const Key('exact_banner'),
+                            child: ListTile(
+                              leading: const Icon(Icons.alarm_on, color: AppColors.gold),
+                              title: Text(s.t('exact_banner'), style: const TextStyle(fontSize: 13)),
+                              trailing: FilledButton(
+                                onPressed: () async {
+                                  await NotificationService.instance.requestExactAlarms();
+                                  await NotificationService.instance.reschedule(state);
+                                },
+                                child: Text(s.t('allow')),
+                              ),
+                            ),
+                          ),
+                        ),
+                ),
                 if (state.isZawal(now)) ...[
                   _ZawalBanner(now: now),
                   const SizedBox(height: 12),
@@ -909,7 +932,7 @@ class RoutineTile extends StatelessWidget {
     } else {
       timing = '${s.t('until')} ${formatTime(w.end, urdu: urdu)}';
     }
-    final subtitle = [timing, item.target(urdu), if (item.optional) s.t('optional')]
+    final subtitle = [timing, state.targetLabel(item, urdu), if (item.optional) s.t('optional')]
         .where((e) => e.isNotEmpty)
         .join(' • ');
     final progress = state.countedProgress(item, date);

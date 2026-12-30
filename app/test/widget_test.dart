@@ -529,9 +529,20 @@ void main() {
       await tester.drag(find.byKey(const Key('reports_list')), const Offset(0, 3000));
       await tester.pumpAndSettle();
     }
-    await tester.dragUntilVisible(
-        find.byKey(const Key('weekly_chart')), find.byKey(const Key('reports_list')), const Offset(0, -300));
-    await tester.pumpAndSettle();
+    for (final sec in [1, 2, 3, 0]) {
+      await tester.dragUntilVisible(
+          find.byKey(Key('section_$sec')), find.byKey(const Key('reports_list')), const Offset(0, -200));
+      await tester.tap(find.byKey(Key('section_$sec')));
+      await tester.pumpAndSettle();
+      if (sec == 2) {
+        await tester.dragUntilVisible(
+            find.byKey(const Key('weekly_chart')), find.byKey(const Key('reports_list')), const Offset(0, -300));
+        expect(find.byKey(const Key('weekly_chart')), findsOneWidget);
+      }
+      if (sec == 1) expect(find.byKey(const Key('quran_azkar_card')), findsOneWidget);
+      // Only one section is built at a time, so the page stays light.
+      expect(find.byKey(const Key('prayer_stats_card')), sec == 0 ? findsOneWidget : findsNothing);
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -994,5 +1005,34 @@ void main() {
     await tester.tap(find.byKey(const Key('muhasaba_mark_done')));
     await tester.pumpAndSettle();
     expect(state.day(state.today).done.contains('muhasaba'), isTrue);
+  });
+
+  testWidgets('v3.16: chilla tasbeeh counts are editable (100 / 200 / 300 / custom)', (tester) async {
+    final state = await pumpApp(tester, after: PrayerName.isha, minutes: 30);
+    await openPlan(tester);
+    await tester.dragUntilVisible(
+        find.byKey(const Key('edit_targets_morning')), find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('edit_targets_morning')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('all_target_200')));
+    await tester.pumpAndSettle();
+    for (final id in ['m_istighfar', 'm_durood', 'm_kalima1', 'm_kalima3', 'm_lailaha']) {
+      final it = state.itemById(id)!;
+      expect(state.dhikrTarget(it.dhikrKey!, it.dhikrTarget), 200, reason: id);
+    }
+    // Evening stays at its own count.
+    final e = state.itemById('e_durood')!;
+    expect(state.dhikrTarget(e.dhikrKey!, e.dhikrTarget), 100);
+    // One item: a custom number.
+    await tester.ensureVisible(find.byKey(const Key('target_item_m_durood')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('target_item_m_durood')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, '313');
+    await tester.tap(find.byType(FilledButton).last);
+    await tester.pumpAndSettle();
+    expect(state.dhikrTarget('durood@m', 100), 313);
+    expect(tester.takeException(), isNull);
   });
 }

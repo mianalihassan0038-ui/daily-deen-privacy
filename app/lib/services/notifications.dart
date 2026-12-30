@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -126,6 +127,40 @@ class NotificationService {
 
   bool _exact = false;
 
+  /// True when exact timing is wanted but Android has not allowed it, so
+  /// reminders could arrive late. The Home screen offers a one-tap fix.
+  final ValueNotifier<bool> exactBlocked = ValueNotifier(false);
+
+  /// Android keeps at most 500 alarms per app; stay well below it.
+  static const maxScheduled = 400;
+
+  String _sig = '';
+  Timer? _debounce;
+
+  /// Re-plans shortly after today's progress changes, so a "still pending"
+  /// reminder never fires for something that was just completed.
+  void watch(AppState state) {
+    _sig = _progressSig(state);
+    state.addListener(() {
+      final sig = _progressSig(state);
+      if (sig == _sig) return;
+      _sig = sig;
+      _debounce?.cancel();
+      _debounce = Timer(const Duration(seconds: 4), () => reschedule(state));
+    });
+  }
+
+  static String _progressSig(AppState state) {
+    final d = state.day(state.today);
+    return [
+      ...(d.done.toList()..sort()),
+      '|',
+      ...(d.skipped.toList()..sort()),
+      '|',
+      for (final e in d.prayers.entries) '${e.key}${e.value.index}',
+    ].join(',');
+  }
+
   /// Number of reminders that failed to schedule in the last run.
   int lastFailures = 0;
 
@@ -198,8 +233,11 @@ class NotificationService {
     final st = state.settings;
     lastFailures = 0;
     if (!st.notifications) return;
-    _exact = st.exactAlarms && await canScheduleExact();
-    for (final r in plan(state)) {
+    final canExact = await canScheduleExact();
+    _exact = st.exactAlarms && canExact;
+    exactBlocked.value = st.exactAlarms && !canExact;
+    final all = plan(state)..sort((a, b) => a.when.compareTo(b.when));
+    for (final r in all.take(maxScheduled)) {
       await _schedule(state, r.id, r.title, r.body, r.when, prayer: r.prayer);
     }
   }
@@ -247,16 +285,48 @@ class NotificationService {
             times[prayers[i]].subtract(Duration(minutes: st.prayerReminderBefore)), prayer: true);
       }
 
-      void at(int base, String key, DateTime when, String title, String body) {
-        if (st.notifOn(key)) add(base + offset, title, body, when);
+      // Heads-up a few minutes before, and a "still pending" alert before the
+      // time ends, for today and tomorrow (later days are re-planned anyway).
+      final near = offset < 2;
+      final routine = state.routineFor(date);
+      RoutineItem? item(String id) => routine.where((e) => e.id == id).firstOrNull;
+      void heads(int id, String name, DateTime start) {
+        final m = st.upcomingMinutes;
+        if (!near || m <= 0) return;
+        add(id + 100000, '$name ${s.t('starts_soon')} $m ${s.t('min_short')}', s.t('upcoming_body'),
+            start.subtract(Duration(minutes: m)));
       }
 
-      at(1000, 'tahajjud', date.add(Duration(minutes: st.wakeMinutes)), s.t('tahajjud_notif'), s.t('tahajjud_body'));
-      at(1100, 'quran', date.add(Duration(minutes: st.quranReminderMinutes)), s.t('quran_notif'), s.t('quran_notif_body'));
+      void pending(int id, RoutineItem? it, String name) {
+        if (!near || !st.missedAlerts || it == null) return;
+        if (state.isDone(date, it) || state.isSkipped(date, it)) return;
+        final w = state.windowOf(it, date);
+        if (!w.expires || w.end.difference(w.start).inMinutes < 45) return;
+        const before = 20;
+        final when = w.end.subtract(const Duration(minutes: before));
+        if (when.hour < 4 || when.hour >= 23) return; // never at night
+        add(id + 200000, '${s.t('still_pending')}: $name', '${s.t('time_ending')} $before ${s.t('min_short')}', when);
+      }
+
+      for (var i = 0; i < prayers.length; i++) {
+        final key = prayers[i].name;
+        if (st.notifOn(key)) pending(offset * 100 + i, item(key), s.t(key));
+      }
+
+      void at(int base, String key, DateTime when, String title, String body, {String? itemId, bool headsUp = true}) {
+        if (!st.notifOn(key)) return;
+        add(base + offset, title, body, when);
+        if (headsUp) heads(base + offset, s.t(key), when);
+        pending(base + offset, item(itemId ?? key), s.t(key));
+      }
+
+      at(1000, 'tahajjud', date.add(Duration(minutes: st.wakeMinutes)), s.t('tahajjud_notif'), s.t('tahajjud_body'),
+          headsUp: false); // this is the wake-up alarm itself
+      at(1100, 'quran', date.add(Duration(minutes: st.quranReminderMinutes)), s.t('quran_notif'), s.t('quran_notif_body'),
+          itemId: 'quran_daily');
 
       // Azkar: a user schedule (after prayer / fixed / window) is used when
       // set; otherwise the previous defaults are kept.
-      final routine = state.routineFor(date);
       DateTime azkarAt(String id, DateTime fallback) {
         final it = routine.where((e) => e.id == id).firstOrNull;
         return it != null && it.anchor != null ? state.windowOf(it, date).start : fallback;
@@ -269,7 +339,7 @@ class NotificationService {
           azkarAt('evening_azkar', times[PrayerName.asr].toLocal().add(Duration(minutes: st.azkarAfterMinutes))),
           s.t('evening_azkar'), s.t('azkar_notif_body'));
       at(1400, 'sleep_azkar', azkarAt('sleep_azkar', date.add(Duration(minutes: st.sleepMinutes))), s.t('sleep_azkar'),
-          s.t('sleep_notif_body'));
+          s.t('sleep_notif_body'), itemId: '-'); // no "pending" alert at night
 
       if (st.notifOn('routine')) {
         final items = routine
@@ -278,8 +348,12 @@ class NotificationService {
             .toList();
         for (var j = 0; j < items.length; j++) {
           final RoutineItem it = items[j];
-          add(2000 + offset * 100 + j, it.name(st.urdu),
-              it.target(st.urdu).isEmpty ? s.t('routine_notif_body') : it.target(st.urdu), state.windowOf(it, date).start);
+          final id = 2000 + offset * 100 + j;
+          final start = state.windowOf(it, date).start;
+          add(id, it.name(st.urdu),
+              state.targetLabel(it, st.urdu).isEmpty ? s.t('routine_notif_body') : state.targetLabel(it, st.urdu), start);
+          heads(id, it.name(st.urdu), start);
+          pending(id, it, it.name(st.urdu));
         }
       }
     }

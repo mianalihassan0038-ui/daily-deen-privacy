@@ -7,7 +7,6 @@ import '../strings.dart';
 import '../services/report.dart';
 import '../widgets/common.dart';
 import 'home_screen.dart' show statusColor, statusLabel;
-import 'muhasaba_screen.dart';
 import 'navigation.dart' show tryToggle;
 import 'report_screen.dart';
 import '../services/schedule.dart';
@@ -21,7 +20,8 @@ class ProgressScreen extends StatefulWidget {
 
 class _ProgressScreenState extends State<ProgressScreen> {
   int _range = 1; // 0 day, 1 week, 2 month, 3 year
-  int _chart = 0; // 0 namaz, 1 quran, 2 azkar
+  int _chart = 0;
+  int _section = 0; // 0 namaz, 1 quran, 2 charts, 3 history
   late DateTime _calMonth;
   bool _init = false;
 
@@ -50,7 +50,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final rep = buildRangeReport(state, days);
     final prev = buildRangeReport(state, prevDays);
     final last7 = state.daysBetween(today.subtract(const Duration(days: 6)), today);
-    final weekly = buildRangeReport(state, last7);
     final (todayDone, todayTotal) = state.completion(today);
     final periodLabel = [s.t('today'), s.t('this_week'), s.t('this_month'), s.t('this_year')][_range];
     int pct(double v) => (v * 100).round();
@@ -71,8 +70,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
             key: const Key('reports_list'),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              _TodayOverview(done: todayDone, total: todayTotal),
-              const SizedBox(height: 12),
+              if (_range == 0) ...[
+                _TodayOverview(done: todayDone, total: todayTotal),
+                const SizedBox(height: 12),
+              ],
               Row(children: [
                 Expanded(
                   child: _StreakCard(
@@ -113,8 +114,23 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 _ScoreTile(key: const Key('tile_optional'), delta: _range == 0 ? null : pct(rep.optional) - pct(prev.optional), icon: Icons.star, color: AppColors.gold,
                     value: '${pct(rep.optional)}%', label: s.t('optional')),
               ]),
+              const SizedBox(height: 14),
+              // One section at a time keeps the page calm.
+              SegmentedButton<int>(
+                key: const Key('report_section'),
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact),
+                segments: [
+                  ButtonSegment(value: 0, label: FittedBox(fit: BoxFit.scaleDown, child: Text(s.t('namaz'), key: const Key('section_0'), maxLines: 1))),
+                  ButtonSegment(value: 1, label: FittedBox(fit: BoxFit.scaleDown, child: Text(s.t('quran'), key: const Key('section_1'), maxLines: 1))),
+                  ButtonSegment(value: 2, label: FittedBox(fit: BoxFit.scaleDown, child: Text(s.t('charts'), key: const Key('section_2'), maxLines: 1))),
+                  ButtonSegment(value: 3, label: FittedBox(fit: BoxFit.scaleDown, child: Text(s.t('history'), key: const Key('section_3'), maxLines: 1))),
+                ],
+                selected: {_section},
+                onSelectionChanged: (v) => setState(() => _section = v.first),
+              ),
               const SizedBox(height: 12),
-              // ---------- prayer stats + ring ----------
+              if (_section == 0)
               Card(
                 key: const Key('prayer_stats_card'),
                 child: Padding(
@@ -172,8 +188,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   ]),
                 ),
               ),
-              const SizedBox(height: 12),
-              // ---------- Quran + Azkar ----------
+              if (_section == 1) ...[
               Card(
                 key: const Key('quran_azkar_card'),
                 child: Padding(
@@ -206,45 +221,24 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              // ---------- streaks ----------
               Card(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Row(children: [
-                    _Tile(icon: Icons.local_fire_department, color: Colors.deepOrange, value: '${state.currentStreak()}', label: s.t('streak')),
-                    _Tile(icon: Icons.emoji_events, color: AppColors.gold, value: '${state.bestStreak()}', label: s.t('best_streak')),
-                    _Tile(icon: Icons.verified, color: AppColors.onTime, value: '${pct(rep.overall)}%', label: s.t('daily_completion')),
-                  ]),
-                ),
+                child: Column(children: [
+                  ListTile(
+                    leading: const IconBadge(Icons.touch_app, color: Color(0xFF7A5BC4)),
+                    title: Text(s.t('total_dhikr')),
+                    trailing: Text('${state.totalDhikr(days)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  ),
+                  ListTile(
+                    leading: const IconBadge(Icons.menu_book, color: AppColors.emeraldMid),
+                    title: Text(s.t('quran_pages_read')),
+                    trailing: Text('${state.totalPages(days)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  ),
+                ]),
               ),
-              // ---------- weekly progress ----------
-              SectionTitle(s.t('weekly_progress')),
+              ],
+              if (_section == 2)
               Card(
                 key: const Key('weekly_chart'),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: MiniBarChart(
-                    values: [
-                      for (final d in last7)
-                        weekly.daily.where((e) => e.$1 == d).map((e) => e.$2).firstOrNull ?? 0,
-                    ],
-                    labels: [for (final d in last7) (urdu ? weekdaysUr : weekdaysEn)[d.weekday - 1].substring(0, urdu ? 1 : 3)],
-                    height: 110,
-                    highlight: 6,
-                  ),
-                ),
-              ),
-              SectionTitle(s.t('monthly_calendar')),
-              _Calendar(
-                month: _calMonth,
-                onMonth: (m) => setState(() => _calMonth = m),
-              ),
-              SectionTitle(s.t('todays_summary'),
-                  actionLabel: s.t('muhasaba'),
-                  onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MuhasabaScreen(date: today)))),
-              _DaySummary(date: today, done: todayDone, total: todayTotal),
-              SectionTitle(s.t('charts')),
-              Card(
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(children: [
@@ -263,23 +257,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   ]),
                 ),
               ),
-              const SizedBox(height: 12),
-              Card(
-                child: Column(children: [
-                  ListTile(
-                    leading: const IconBadge(Icons.touch_app, color: Color(0xFF7A5BC4)),
-                    title: Text(s.t('total_dhikr')),
-                    trailing: Text('${state.totalDhikr(days)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  ),
-                  ListTile(
-                    leading: const IconBadge(Icons.menu_book, color: AppColors.emeraldMid),
-                    title: Text(s.t('quran_pages_read')),
-                    trailing: Text('${state.totalPages(days)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  ),
-                ]),
-              ),
-              SectionTitle(s.t('missed_history')),
-              _MissedHistory(),
+              if (_section == 3) ...[
+                _Calendar(
+                  month: _calMonth,
+                  onMonth: (m) => setState(() => _calMonth = m),
+                ),
+                SectionTitle(s.t('missed_history')),
+                _MissedHistory(),
+              ],
               const SizedBox(height: 8),
               Text(s.t('score_hint'), style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
             ],
@@ -325,26 +310,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
       }
     }
     return MiniBarChart(values: values, labels: labels, height: 130, highlight: values.length - 1);
-  }
-}
-
-class _Tile extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String value;
-  final String label;
-  const _Tile({required this.icon, required this.color, required this.value, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(children: [
-        Icon(icon, color: color, size: 28),
-        const SizedBox(height: 4),
-        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-      ]),
-    );
   }
 }
 

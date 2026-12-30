@@ -49,7 +49,6 @@ const Map<String, ScheduleSpec> defaultSchedules = {
   'wudu': ScheduleSpec('fixed', 'fajr'),
   'tahajjud': ScheduleSpec('fixed', 'fajr'),
   'dua_istighfar': ScheduleSpec('fixed', 'fajr'),
-  'tilawat_fajr': ScheduleSpec('fixed', 'dhuhr'),
   // Prayers: from their time until the next boundary
   'fajr': ScheduleSpec('fajr', 'sunrise'),
   'dhuhr': ScheduleSpec('dhuhr', 'asr'),

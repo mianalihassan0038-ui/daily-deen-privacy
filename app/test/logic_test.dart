@@ -979,6 +979,39 @@ void main() {
       expect(later.any((r) => r.id == 0), isFalse, reason: "today's Fajr already passed");
     });
 
+    test('v3.16: heads-up before azkar and pending alert before the end', () {
+      state.setAzkarSchedule('morning_azkar', const AzkarSchedule.afterPrayer('fajr', offset: 15));
+      state.settings.upcomingMinutes = 10;
+      final now = at(PrayerName.fajr, -60);
+      var plan = NotificationService.plan(state, now: now);
+      final heads = plan.where((r) => r.id == 1200 + 100000).single;
+      expect(heads.when, at(PrayerName.fajr, 5), reason: '10 minutes before the azkar start');
+      expect(plan.any((r) => r.id == 1200 + 200000), isTrue, reason: 'pending alert planned');
+      // Once done, the pending alert is no longer planned.
+      state.setDone(state.today, 'morning_azkar', true, now: at(PrayerName.fajr, 20));
+      plan = NotificationService.plan(state, now: now);
+      expect(plan.any((r) => r.id == 1200 + 200000), isFalse);
+      state.settings.upcomingMinutes = 0;
+      state.settings.missedAlerts = false;
+      plan = NotificationService.plan(state, now: now);
+      expect(plan.any((r) => r.id >= 100000), isFalse);
+      expect(state.settings.exactAlarms, isTrue, reason: 'exact timing is the default');
+    });
+
+    test('v3.16: own tasbeeh counts and single after-Fajr Quran task', () {
+      final it = state.itemById('m_durood')!;
+      state.setDhikrTarget(it.dhikrKey!, 300);
+      expect(state.targetLabel(it, false), '300 times');
+      state.incrementDhikr(state.today, it.dhikrKey!, by: 100);
+      expect(state.isDone(state.today, it), isFalse);
+      state.incrementDhikr(state.today, it.dhikrKey!, by: 200);
+      expect(state.isDone(state.today, it), isTrue);
+      expect(state.itemById('tilawat_fajr'), isNull);
+      expect(state.itemById('quran_daily'), isNotNull);
+      final old = [...state.settings.routine, RoutineItem(id: 'tilawat_fajr', en: 'Quran Tilawat', ur: 'تلاوت', section: RoutineSection.earlyMorning)];
+      expect(migrateRoutineV8(old).any((e) => e.id == 'tilawat_fajr'), isFalse);
+    });
+
     test('notifications off plans nothing', () {
       state.settings.notifications = false;
       expect(NotificationService.plan(state), isEmpty);

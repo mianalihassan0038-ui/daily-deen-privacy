@@ -622,8 +622,14 @@ class _TasbeehCard extends StatelessWidget {
                       onPressed: () => tryToggle(context, state, date, it),
                     ),
                     Expanded(
-                      child: Text(reportItemName(it, urdu),
-                          textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(reportItemName(it, urdu),
+                            textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                        if (it.dhikrKey != null)
+                          Text('× ${state.dhikrTarget(it.dhikrKey!, it.dhikrTarget)}',
+                              key: Key('report_target_$id'),
+                              style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.outline)),
+                      ]),
                     ),
                     if (!done && mark != '❌')
                       Text(mark, style: const TextStyle(fontSize: 11, color: AppColors.gold, fontWeight: FontWeight.w700)),
@@ -631,11 +637,101 @@ class _TasbeehCard extends StatelessWidget {
                 ),
               );
             }),
+          if (ids.any((id) => state.itemById(id)?.dhikrKey != null))
+            Center(
+              child: TextButton.icon(
+                key: Key('edit_targets_${azkarType.name}'),
+                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                icon: const Icon(Icons.tune, size: 18),
+                label: Text(state.s.t('edit_targets')),
+                onPressed: () => showTasbeehTargets(context, state, ids, title),
+              ),
+            ),
           const SizedBox(height: 6),
         ]),
       ]),
     );
   }
+}
+
+/// Lets the user pick their own daily count (100, 200, 300 or any number)
+/// for each morning / evening tasbeeh of the chilla. The report and the
+/// auto-complete use these targets.
+Future<void> showTasbeehTargets(BuildContext context, AppState state, List<String> ids, String title) {
+  final s = state.s;
+  final items = [for (final id in ids) state.itemById(id)].whereType<RoutineItem>().where((i) => i.dhikrKey != null).toList();
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (c) => ListenableBuilder(
+      listenable: state,
+      builder: (c, _) {
+        final urdu = state.settings.urdu;
+        int t(RoutineItem i) => state.dhikrTarget(i.dhikrKey!, i.dhikrTarget);
+        final common = items.map(t).toSet().length == 1 ? t(items.first) : null;
+        void setAll(int n) {
+          for (final i in items) {
+            state.setDhikrTarget(i.dhikrKey!, n);
+          }
+        }
+
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.8),
+            child: ListView(
+              key: const Key('targets_sheet'),
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: [
+                Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                const SizedBox(height: 4),
+                Text(s.t('targets_hint'), textAlign: TextAlign.center, style: Theme.of(c).textTheme.bodySmall),
+                const SizedBox(height: 12),
+                Text(s.t('set_all'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final n in [100, 200, 300, 500])
+                    ChoiceChip(
+                      key: Key('all_target_$n'),
+                      label: Text('$n'),
+                      selected: common == n,
+                      onSelected: (_) => setAll(n),
+                    ),
+                  ActionChip(
+                    key: const Key('all_target_custom'),
+                    avatar: const Icon(Icons.edit, size: 16),
+                    label: Text(s.t('custom')),
+                    onPressed: () async {
+                      final n = await askNumber(c, state, s.t('custom_target'), initial: common ?? 100);
+                      if (n != null) setAll(n);
+                    },
+                  ),
+                ]),
+                const Divider(height: 24),
+                for (final i in items)
+                  ListTile(
+                    key: Key('target_item_${i.id}'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.touch_app_outlined),
+                    title: Text(reportItemName(i, urdu)),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text('${t(i)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.edit, size: 18),
+                    ]),
+                    onTap: () async {
+                      final n = await askNumber(c, state, s.t('custom_target'), initial: t(i));
+                      if (n != null) state.setDhikrTarget(i.dhikrKey!, n);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 

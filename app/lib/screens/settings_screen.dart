@@ -734,6 +734,35 @@ class NotificationSettingsScreen extends StatelessWidget {
                 },
               ),
               ListTile(
+                key: const Key('settings_upcoming'),
+                leading: const Icon(Icons.notifications_active_outlined),
+                title: Text(s.t('upcoming_reminder')),
+                subtitle: Text(s.t('upcoming_reminder_sub')),
+                trailing: DropdownButton<int>(
+                  value: const [0, 5, 10, 15].contains(st.upcomingMinutes) ? st.upcomingMinutes : 10,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    for (final m in const [0, 5, 10, 15])
+                      DropdownMenuItem(value: m, child: Text(m == 0 ? s.t('off') : '$m ${s.t('min_short')}')),
+                  ],
+                  onChanged: (v) {
+                    st.upcomingMinutes = v ?? 10;
+                    state.saveSettings(reschedule: true);
+                  },
+                ),
+              ),
+              SwitchListTile(
+                key: const Key('settings_missed'),
+                secondary: const Icon(Icons.notification_important_outlined),
+                title: Text(s.t('missed_alerts')),
+                subtitle: Text(s.t('missed_alerts_sub')),
+                value: st.missedAlerts,
+                onChanged: (v) {
+                  st.missedAlerts = v;
+                  state.saveSettings(reschedule: true);
+                },
+              ),
+              ListTile(
                 leading: const Icon(Icons.snooze),
                 title: Text(s.t('snooze_duration')),
                 trailing: DropdownButton<int>(

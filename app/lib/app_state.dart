@@ -204,6 +204,8 @@ class AppSettings {
   int prayerReminderBefore; // minutes before prayer time (0 = at the time)
   bool notifVibrate;
   bool exactAlarms;
+  int upcomingMinutes; // heads-up before azkar / activities (0 = off)
+  bool missedAlerts; // reminder near the end of a window if still pending
   bool autoTimezone;
   int snoozeMinutes;
   int wakeMinutes; // minutes after midnight, default 4:00 AM
@@ -262,7 +264,9 @@ class AppSettings {
     Map<String, bool>? notif,
     this.prayerReminderBefore = 0,
     this.notifVibrate = true,
-    this.exactAlarms = false,
+    this.exactAlarms = true,
+    this.upcomingMinutes = 10,
+    this.missedAlerts = true,
     this.autoTimezone = true,
     this.snoozeMinutes = 10,
     this.wakeMinutes = 240,
@@ -349,7 +353,9 @@ class AppSettings {
         'notif': notif,
         'before': prayerReminderBefore,
         'vibrate': notifVibrate,
-        'exact': exactAlarms,
+        'exact2': exactAlarms,
+        'upcoming': upcomingMinutes,
+        'missed': missedAlerts,
         'autoTz': autoTimezone,
         'snooze': snoozeMinutes,
         'wake': wakeMinutes,
@@ -407,6 +413,7 @@ class AppSettings {
       final rv = (j['rv'] as num?)?.toInt() ?? 1;
       if (rv < routineVersion) routine = addNewDefaults(routine);
       if (rv < 7) routine = migrateRoutineV7(routine);
+      if (rv < 8) routine = migrateRoutineV8(routine);
     } else {
       final disabled = ((j['disabled'] as List?) ?? []).map((e) => e.toString()).toSet();
       final legacyCustom = maps(j['custom']).map(RoutineItem.customFromJson).toList();
@@ -442,7 +449,10 @@ class AppSettings {
       notif: notif,
       prayerReminderBefore: intOr('before', 0),
       notifVibrate: boolOr('vibrate', true),
-      exactAlarms: boolOr('exact', false),
+      // v3.16: exact timing is on by default (old saves kept it off).
+      exactAlarms: boolOr('exact2', true),
+      upcomingMinutes: intOr('upcoming', 10),
+      missedAlerts: boolOr('missed', true),
       autoTimezone: boolOr('autoTz', true),
       snoozeMinutes: intOr('snooze', 10),
       wakeMinutes: intOr('wake', 240),
@@ -478,7 +488,7 @@ class AppSettings {
 const int quranTotalPages = 604;
 
 /// Bumped when new default activities are added, so saved routines get them.
-const int routineVersion = 7;
+const int routineVersion = 8;
 
 /// Default activities added in later versions (chilla: Surah Waqiah and
 /// morning / evening tasbeehat).
@@ -497,6 +507,11 @@ const newDefaultIds = [
 List<RoutineItem> migrateRoutineV7(List<RoutineItem> routine) => [
       for (final it in routine) it.id == 'dua_istighfar' && !it.optional ? it.copyWith(optional: true) : it,
     ];
+
+/// v8: the early-morning "Quran Tilawat" duplicated "Daily Quran" (both
+/// showed after Fajr), so the daily page target is the single Quran task.
+List<RoutineItem> migrateRoutineV8(List<RoutineItem> routine) =>
+    [for (final it in routine) if (it.id != 'tilawat_fajr' || it.custom) it];
 
 /// Inserts missing [newDefaultIds] into a saved routine, each after the
 /// default item that precedes it.
@@ -1227,6 +1242,13 @@ class AppState extends ChangeNotifier {
 
   // ---------------- dhikr / azkar ----------------
   int dhikrTarget(String key, int def) => settings.tasbeehTargets[key] ?? def;
+
+  /// Target label of [item]; counted tasbeehat show the user's own count.
+  String targetLabel(RoutineItem item, bool urdu) {
+    if (item.dhikrKey == null) return item.target(urdu);
+    final n = dhikrTarget(item.dhikrKey!, item.dhikrTarget);
+    return urdu ? '$n مرتبہ' : '$n times';
+  }
 
   /// Changing a target re-evaluates today's linked activities immediately
   /// (completion is derived from count >= target).
