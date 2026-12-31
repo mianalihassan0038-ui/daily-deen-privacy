@@ -34,7 +34,7 @@ String reportMark(AppState state, DateTime date, RoutineItem item) {
   final done = state.isDone(date, item);
   if (item.dhikrKey != null) {
     final c = state.day(date).dhikr[item.dhikrKey!] ?? 0;
-    final target = state.dhikrTarget(item.dhikrKey!, item.dhikrTarget);
+    final target = state.dhikrTargetOn(date, item.dhikrKey!, item.dhikrTarget);
     if (done) return '${c > 0 ? c : target} ✅';
     if (c > 0) return '$c/$target';
   }

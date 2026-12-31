@@ -626,7 +626,7 @@ class _TasbeehCard extends StatelessWidget {
                         Text(reportItemName(it, urdu),
                             textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                         if (it.dhikrKey != null)
-                          Text('× ${state.dhikrTarget(it.dhikrKey!, it.dhikrTarget)}',
+                          Text('× ${state.dhikrTargetOn(date, it.dhikrKey!, it.dhikrTarget)}',
                               key: Key('report_target_$id'),
                               style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.outline)),
                       ]),

@@ -1035,4 +1035,47 @@ void main() {
     expect(state.dhikrTarget('durood@m', 100), 313);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('v3.17: finished azkar glide down, the next pending one comes on top', (tester) async {
+    final state = await pumpApp(tester, after: PrayerName.fajr, minutes: 30);
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    nav.push(MaterialPageRoute(builder: (_) => const AzkarDetailScreen(type: AzkarType.morning)));
+    await tester.pumpAndSettle();
+    final list = azkar[AzkarType.morning]!;
+    final first = coreAzkarIndices(AzkarType.morning).first;
+    final second = coreAzkarIndices(AzkarType.morning)[1];
+    expect(find.byKey(const Key('azkar_next_chip')), findsOneWidget);
+    for (var n = 0; n < list[first].count; n++) {
+      await tester.tap(find.byKey(Key('zikr_morning_$first')));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    expect(state.azkarCount(state.today, 'morning_$first'), list[first].count);
+    expect(find.byKey(const Key('azkar_done_header'), skipOffstage: false), findsOneWidget);
+    // The next pending zikr is now the first card, above the finished one.
+    final nextY = tester.getTopLeft(find.byKey(Key('zikr_morning_$second'))).dy;
+    final doneY = tester.getTopLeft(find.byKey(Key('zikr_morning_$first'), skipOffstage: false)).dy;
+    expect(nextY < doneY, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('v3.17: raising a tasbeeh count never changes finished days', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final state = AppState(prefs);
+    final it = state.itemById('m_durood')!;
+    final key = it.dhikrKey!;
+    final today = state.today;
+    final yesterday = today.subtract(const Duration(days: 1));
+    state.setDhikrTarget(key, 10);
+    state.incrementDhikr(yesterday, key, by: 10);
+    expect(state.isDone(yesterday, it), isTrue);
+    state.incrementDhikr(today, key, by: 10);
+    state.setDhikrTarget(key, 500);
+    expect(state.isDone(yesterday, it), isTrue, reason: 'past day keeps its own count');
+    expect(state.dhikrTargetOn(yesterday, key, 100), 10);
+    expect(state.isDone(today, it), isTrue, reason: 'today was already finished');
+    final tomorrow = today.add(const Duration(days: 1));
+    expect(state.dhikrTargetOn(tomorrow, key, 100), 500, reason: 'new count applies ahead');
+  });
 }

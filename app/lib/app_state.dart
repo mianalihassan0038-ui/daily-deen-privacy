@@ -46,6 +46,10 @@ class DayRecord {
 
   /// Completion time (HH:mm, local) per activity / prayer id.
   final Map<String, String> completedAt;
+
+  /// Tasbeeh counts that applied on this day (frozen when the user changes a
+  /// target later), so a finished day never turns incomplete afterwards.
+  final Map<String, int> targets;
   String note;
 
   DayRecord({
@@ -59,6 +63,7 @@ class DayRecord {
     Map<String, int>? habits,
     Map<String, String>? muhasaba,
     Map<String, String>? completedAt,
+    Map<String, int>? targets,
     this.note = '',
   })  : done = done ?? <String>{},
         skipped = skipped ?? <String>{},
@@ -68,7 +73,8 @@ class DayRecord {
         azkar = azkar ?? <String, int>{},
         habits = habits ?? <String, int>{},
         muhasaba = muhasaba ?? <String, String>{},
-        completedAt = completedAt ?? <String, String>{};
+        completedAt = completedAt ?? <String, String>{},
+        targets = targets ?? <String, int>{};
 
   PrayerStatus prayer(String key) => prayers[key] ?? PrayerStatus.none;
 
@@ -87,6 +93,7 @@ class DayRecord {
         if (habits.isNotEmpty) 'habits': habits,
         if (muhasaba.isNotEmpty) 'muhasaba': muhasaba,
         if (completedAt.isNotEmpty) 'at': completedAt,
+        if (targets.isNotEmpty) 'tg': targets,
         'note': note,
       };
 
@@ -110,6 +117,7 @@ class DayRecord {
       habits: ints(j['habits']),
       muhasaba: (j['muhasaba'] as Map<String, dynamic>? ?? {}).map((k, v) => MapEntry(k, v.toString())),
       completedAt: (j['at'] as Map<String, dynamic>? ?? {}).map((k, v) => MapEntry(k, v.toString())),
+      targets: ints(j['tg']),
       note: (j['note'] as String?) ?? '',
     );
   }
@@ -873,7 +881,7 @@ class AppState extends ChangeNotifier {
   (int, int)? countedProgress(RoutineItem item, DateTime date) {
     final rec = day(date);
     if (item.dhikrKey != null && item.dhikrTarget > 0) {
-      return (rec.dhikr[item.dhikrKey!] ?? 0, dhikrTarget(item.dhikrKey!, item.dhikrTarget));
+      return (rec.dhikr[item.dhikrKey!] ?? 0, dhikrTargetOn(date, item.dhikrKey!, item.dhikrTarget));
     }
     if (item.id == 'quran_daily') return (rec.quranPages, settings.quranTarget);
     return null;
@@ -884,7 +892,11 @@ class AppState extends ChangeNotifier {
     if (item.prayerKey != null) return isPrayed(rec.prayer(item.prayerKey!));
     if (rec.done.contains(item.id)) return true;
     final p = countedProgress(item, date);
-    return p != null && p.$2 > 0 && p.$1 >= p.$2;
+    if (p == null) return false;
+    // A past day that reached its count stays complete, even if the target
+    // was raised later (older saves have no frozen target).
+    if (item.dhikrKey != null && date.isBefore(today) && rec.completedAt.containsKey(item.id)) return true;
+    return p.$2 > 0 && p.$1 >= p.$2;
   }
 
   bool isSkipped(DateTime date, RoutineItem item) => day(date).skipped.contains(item.id);
@@ -1243,6 +1255,19 @@ class AppState extends ChangeNotifier {
   // ---------------- dhikr / azkar ----------------
   int dhikrTarget(String key, int def) => settings.tasbeehTargets[key] ?? def;
 
+  /// Target that applies on [date]: the frozen value of that day if the
+  /// target changed afterwards, otherwise the current one.
+  int dhikrTargetOn(DateTime date, String key, int def) => day(date).targets[key] ?? dhikrTarget(key, def);
+
+  /// Dates that have a saved record.
+  Iterable<DateTime> _recordDates() sync* {
+    final keys = {..._savedDays, for (final k in prefs.getKeys()) if (k.startsWith('day_')) k.substring(4)};
+    for (final k in keys) {
+      final d = DateTime.tryParse(k);
+      if (d != null) yield DateTime(d.year, d.month, d.day);
+    }
+  }
+
   /// Target label of [item]; counted tasbeehat show the user's own count.
   String targetLabel(RoutineItem item, bool urdu) {
     if (item.dhikrKey == null) return item.target(urdu);
@@ -1253,6 +1278,20 @@ class AppState extends ChangeNotifier {
   /// Changing a target re-evaluates today's linked activities immediately
   /// (completion is derived from count >= target).
   void setDhikrTarget(String key, int target) {
+    final def = allItems.where((i) => i.dhikrKey == key && i.dhikrTarget > 0).firstOrNull?.dhikrTarget ?? 100;
+    final old = dhikrTarget(key, def);
+    // Days already lived keep the count they had; today keeps it only when
+    // it was already finished. The new count applies from now on.
+    for (final d in _recordDates()) {
+      if (d.isAfter(today)) continue;
+      final rec = day(d);
+      final c = rec.dhikr[key] ?? 0;
+      if (rec.targets.containsKey(key) || c <= 0) continue;
+      if (d.isBefore(today) || c >= old) {
+        rec.targets[key] = old;
+        _saveDay(d);
+      }
+    }
     settings.tasbeehTargets[key] = target.clamp(1, 100000).toInt();
     _recalcCounted(today, dhikrKey: key);
     _saveDay(today);
@@ -1269,7 +1308,7 @@ class AppState extends ChangeNotifier {
     if (by < 0) _recalcCounted(date, dhikrKey: key);
     for (final item in allItems) {
       if (item.dhikrKey != key || item.dhikrTarget <= 0) continue;
-      final target = dhikrTarget(key, item.dhikrTarget);
+      final target = dhikrTargetOn(date, key, item.dhikrTarget);
       if (before < target && v >= target) rec.completedAt[item.id] = _hhmm(clock());
       if (v < target && !rec.done.contains(item.id)) rec.completedAt.remove(item.id);
     }

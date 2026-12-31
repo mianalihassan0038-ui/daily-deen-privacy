@@ -303,14 +303,7 @@ class AzkarDetailScreen extends StatelessWidget {
             }),
           ],
           const SizedBox(height: 8),
-          for (final i in core) ...[
-            ZikrCard(
-              zikr: list[i],
-              countKey: '${type.name}_$i',
-              onCompleted: () => _checkAll(state),
-            ),
-            const SizedBox(height: 10),
-          ],
+          _FlowingAzkar(type: type, core: core, onCompleted: () => _checkAll(state)),
           if (extras.isNotEmpty) ...[
             Padding(
               key: const Key('extra_azkar_header'),
@@ -372,6 +365,245 @@ class AzkarDetailScreen extends StatelessWidget {
       if (state.azkarCount(today, '${type.name}_$i') < list[i].count) return;
     }
     state.setDone(today, routineId, true);
+  }
+}
+
+/// Core azkar that "flow": the next pending zikr is always on top, glowing,
+/// and each one that is finished glides down into the "Completed" group, so
+/// nothing that is still left has to be searched for.
+class _FlowingAzkar extends StatefulWidget {
+  final AzkarType type;
+  final List<int> core;
+  final VoidCallback onCompleted;
+  const _FlowingAzkar({required this.type, required this.core, required this.onCompleted});
+
+  @override
+  State<_FlowingAzkar> createState() => _FlowingAzkarState();
+}
+
+class _FlowingAzkarState extends State<_FlowingAzkar> with TickerProviderStateMixin {
+  static const _hold = Duration(milliseconds: 550); // let the tick show first
+  static const _glide = Duration(milliseconds: 420);
+
+  /// Finished azkar in the order they were finished (bottom group).
+  final List<int> _finished = [];
+
+  /// Just finished: still shown in place while they fold away.
+  final Set<int> _leaving = {};
+  final Set<int> _holding = {};
+  bool _init = false;
+
+  String _key(int i) => '${widget.type.name}_$i';
+
+  bool _isDone(AppState state, int i) =>
+      state.azkarCount(state.today, _key(i)) >= azkar[widget.type]![i].count;
+
+  void _sync(AppState state) {
+    // Finished elsewhere ("complete all", undo, a new day): follow quietly.
+    _finished.removeWhere((i) => !_isDone(state, i));
+    for (final i in widget.core) {
+      if (_isDone(state, i) && !_finished.contains(i) && !_holding.contains(i) && !_leaving.contains(i)) {
+        _finished.add(i);
+      }
+    }
+    if (!_init) {
+      _init = true;
+      _finished.sort(); // first open: keep the book order
+    }
+  }
+
+  final List<AnimationController> _runs = [];
+
+  /// Driven by an animation (not timers) so it always finishes cleanly.
+  void _done(int i) {
+    widget.onCompleted();
+    final total = _hold + _glide;
+    final c = AnimationController(vsync: this, duration: total);
+    _runs.add(c);
+    setState(() => _holding.add(i));
+    final split = _hold.inMilliseconds / total.inMilliseconds;
+    c.addListener(() {
+      if (c.value >= split && _holding.contains(i) && mounted) {
+        setState(() {
+          _holding.remove(i);
+          _leaving.add(i);
+        });
+      }
+    });
+    c.addStatusListener((st) {
+      if (st != AnimationStatus.completed) return;
+      if (mounted) {
+        setState(() {
+          _holding.remove(i);
+          _leaving.remove(i);
+          if (!_finished.contains(i)) _finished.add(i);
+        });
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_runs.remove(c)) c.dispose();
+      });
+    });
+    c.forward();
+  }
+
+  @override
+  void dispose() {
+    for (final c in _runs) {
+      c.dispose();
+    }
+    _runs.clear();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final s = state.s;
+    final list = azkar[widget.type]!;
+    _sync(state);
+    final pending = [for (final i in widget.core) if (!_finished.contains(i)) i];
+    final next = pending.where((i) => !_holding.contains(i) && !_leaving.contains(i)).firstOrNull;
+    final theme = Theme.of(context);
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final i in pending)
+        _Fold(
+          key: ValueKey('fold_$i'),
+          open: !_leaving.contains(i),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _NextGlow(
+              active: i == next,
+              label: s.t('read_now'),
+              child: ZikrCard(zikr: list[i], countKey: _key(i), onCompleted: () => _done(i)),
+            ),
+          ),
+        ),
+      if (pending.isEmpty)
+        TweenAnimationBuilder<double>(
+          key: const Key('azkar_all_flowed'),
+          tween: Tween(begin: 0.6, end: 1),
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.elasticOut,
+          builder: (context, v, child) => Transform.scale(scale: v, child: child),
+          child: Card(
+            color: AppColors.emerald.withValues(alpha: 0.10),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.celebration, color: AppColors.gold),
+                const SizedBox(width: 10),
+                Flexible(child: Text(s.t('all_azkar_done'), style: const TextStyle(fontWeight: FontWeight.w800))),
+              ]),
+            ),
+          ),
+        ),
+      if (_finished.isNotEmpty) ...[
+        Padding(
+          key: const Key('azkar_done_header'),
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+          child: Row(children: [
+            const Icon(Icons.check_circle, color: AppColors.onTime, size: 20),
+            const SizedBox(width: 8),
+            Text('${s.t('completed')} (${_finished.length})',
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          ]),
+        ),
+        for (final i in _finished.reversed) // newest first, just below the header
+          TweenAnimationBuilder<double>(
+            key: ValueKey('landed_$i'),
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 450),
+            curve: Curves.easeOutBack,
+            builder: (context, v, child) => Opacity(
+              opacity: v.clamp(0, 1).toDouble(),
+              child: Transform.translate(offset: Offset(0, (1 - v) * -24), child: child),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Opacity(opacity: 0.85, child: ZikrCard(zikr: list[i], countKey: _key(i))),
+            ),
+          ),
+      ],
+    ]);
+  }
+}
+
+/// Folds its child away (height, fade and a little slide) when [open] turns false.
+class _Fold extends StatelessWidget {
+  final bool open;
+  final Widget child;
+  const _Fold({super.key, required this.open, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeInOutCubic,
+      alignment: Alignment.topCenter,
+      child: AnimatedSlide(
+        offset: open ? Offset.zero : const Offset(0.25, 0),
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeIn,
+        child: AnimatedOpacity(
+          opacity: open ? 1 : 0,
+          duration: const Duration(milliseconds: 300),
+          child: open ? child : const SizedBox(width: double.infinity),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lifts the zikr to read next: a soft golden glow, a small rise and a chip.
+class _NextGlow extends StatelessWidget {
+  final bool active;
+  final String label;
+  final Widget child;
+  const _NextGlow({required this.active, required this.label, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: active ? 1.0 : 0.98,
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutBack,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: active ? AppColors.gold : Colors.transparent, width: 2),
+          boxShadow: [
+            if (active) BoxShadow(color: AppColors.gold.withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 8)),
+          ],
+        ),
+        child: Stack(clipBehavior: Clip.none, children: [
+          child,
+          if (active)
+            PositionedDirectional(
+              top: -10,
+              end: 14,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 400),
+                curve: Curves.easeOutBack,
+                builder: (context, v, c) => Transform.scale(scale: v, child: c),
+                child: Container(
+                  key: const Key('azkar_next_chip'),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [AppColors.gold, Color(0xFFE9C46A)]),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(label,
+                      style: const TextStyle(color: Color(0xFF1B3A2F), fontWeight: FontWeight.w800, fontSize: 11)),
+                ),
+              ),
+            ),
+        ]),
+      ),
+    );
   }
 }
 
